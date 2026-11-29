@@ -420,13 +420,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function iniciarQuiz(event) {
 
-    function tratarErrosInicioQuiz(response, prefixo = "0") {
+    function tratarErrosInicioQuiz(response, data, prefixo = "0") {
       if (response.status === 401) { 
-          registrarLog(`${prefixo}.1 Erro - Quiz não iniciado`);
+          registrarLog(`${prefixo}.1 Erro - Quiz não iniciado: ${data.erro}`);
           redirecionarParaLogin("Sessão expirada");
           return;
       }
-      registrarLog(`${prefixo}.2 Erro - Quiz não iniciado`);
+      registrarLog(`${prefixo}.2 Erro - Quiz não iniciado: ${data.erro}`);
       exibirMensagem(mensagem, 'Não foi possível iniciar o quiz, tente novamente mais tarde', 'red', true, false, 'flex');
       permitir_escolher_tema = true;
     }
@@ -513,11 +513,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (!MODO_VISITANTE) {
         const rankingUsuario = obterInfoRankingAtual(tema_atual).ranking;
-        const response = await fetchAutenticado(`/api/perguntas?tema=${tema_atual}&modo=desafio&ranking-usuario=${rankingUsuario}`)
-        
+        const response = await fetch(`/api/perguntas?tema=${tema_atual}&modo=desafio&ranking-usuario=${rankingUsuario}`)
+        const data = await response.json();
         if (response.ok) {
-          const data = await response.json();
-
           // Atualiza as pontuações do usuário no tema e as perguntas no localStorage
           localStorage.setItem("pontuacoes_usuario", JSON.stringify(data["pontuacoes_usuario"]));
           localStorage.setItem("pontuacao_anterior", JSON.parse(localStorage.getItem("pontuacoes_usuario"))[tema_atual]); // Para usar na tela de resultado
@@ -539,7 +537,6 @@ document.addEventListener("DOMContentLoaded", async () => {
           const perguntas_filtradas = obterPerguntasDisponiveis(data["perguntas"])
           const ha_perguntas_disponiveis = Object.values(perguntas_filtradas).some(arr => Array.isArray(arr) && arr.length > 0)
 
-          
           if (ha_perguntas_disponiveis && !encerrar_quiz) {
             localStorage.removeItem("perguntas_respondidas");
             let maiorBonusTema = 0;
@@ -560,18 +557,16 @@ document.addEventListener("DOMContentLoaded", async () => {
           }
         }
         else {
-          tratarErrosInicioQuiz(response, '1');
+          tratarErrosInicioQuiz(response, data, '1');
         }
       }
       else { // modo visitante
-        const url = `/api/perguntas?tema=${encodeURIComponent(tema_atual)}&modo=desafio`;
-        const response = await fetch(url);
+        const response = await fetch(`/api/perguntas?tema=${encodeURIComponent(tema_atual)}&modo=desafio`);
+        const data = await response.json();
         if (response.ok) {
-          // 1. Pega as perguntas no backend
-          const data = await response.json();
-          // 2. Elimina perguntas já respondidas individualmente pelo ID
+          // 1. Elimina perguntas já respondidas individualmente pelo ID
           const idsRespondidas = JSON.parse(localStorage.getItem("visitante_respondidas") ?? "[]");
-          // 3. Recupera o progresso de quantidade respondida por Tema e Dificuldade
+          // 2. Recupera o progresso de quantidade respondida por Tema e Dificuldade
           const progressoPorDificuldade = JSON.parse(localStorage.getItem("respondidas_visitante_por_dificuldade") ?? "{}");
 
           Object.keys(data.perguntas).forEach(dificuldade => {
@@ -639,7 +634,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           permitir_escolher_tema = true;
         }
         else {
-          tratarErrosInicioQuiz(response, '2');
+          tratarErrosInicioQuiz(response, data, '2');
         }
       }
     }

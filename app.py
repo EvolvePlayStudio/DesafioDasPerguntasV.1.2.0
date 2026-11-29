@@ -33,7 +33,7 @@ invite_token = os.getenv("TOKEN_CONVITE")
 # Algumas variáveis abaixo podem ir para o utils.py futuramente
 SITE_EM_MANUTENCAO = False
 # O 2 primeiros ids de visitante são de desktop e o segundo é de mobile
-ids_visitante_admin = ['e6631e27-9b9c-4f13-a336-a3353b1bd1fe', '0ad9df6c-e208-46c1-abdc-402b9d55bee1', 'd103db0e-cd5d-4743-a67c-2cdf0f282892']
+ids_visitante_admin = ['e6631e27-9b9c-4f13-a336-a3353b1bd1fe', 'e65a4824-cafe-4449-8ff5-b995b32f9d61', 'd103db0e-cd5d-4743-a67c-2cdf0f282892']
 
 sdk = mercadopago.SDK(ACCESS_TOKEN_MERCADO_PAGO)
 DIFERENCA_PERGUNTAS_RESTANTES = 40 # Para compra de pacotes de energia
@@ -2002,9 +2002,9 @@ def listar_perguntas():
             'pontuacoes_usuario': pontuacoes_usuario,
         })
     
-    except Exception:
+    except Exception as erro:
         app.logger.exception("2.Erro ao consultar perguntas. User: %s", id_usuario)
-        return jsonify({'erro': 'Erro interno ao consultar perguntas'}), 500
+        return jsonify({'erro': str(erro)}), 500
     finally:
         if cur: cur.close()
         if conn: conn.close()
