@@ -55,13 +55,13 @@ CONFIG_MAX_COTAS_RANKING = {
         'Extremo':  1
     },
     'Estudante': {
-        'Fácil':    3,
+        'Fácil':    4,
         'Médio':    12,
         'Difícil':  12,
         'Extremo':  2
     },
     'Sábio': {
-        'Fácil':    1,
+        'Fácil':    2,
         'Médio':    4,
         'Difícil':  14,
         'Extremo':  4
