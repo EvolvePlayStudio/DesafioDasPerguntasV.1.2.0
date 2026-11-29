@@ -884,14 +884,12 @@ def api_perfil():
 def api_registrar_acesso():
     try:
         dados = request.get_json()
-        if not dados:
-            return jsonify({"status": "erro", "mensagem": "Dados inválidos"}), 400
+        if not dados: return jsonify({"status": "erro", "mensagem": "Dados inválidos"}), 400
             
         pagina = dados.get('pagina', 'Não identificada')
         id_visitante = dados.get('id_visitante')
         id_usuario = dados.get('id_usuario')
         modo_visitante = dados.get('modo_visitante')
-
         registrar_pagina_visitada(pagina, id_visitante, id_usuario, modo_visitante)
         
         return jsonify({"status": "sucesso"}), 200
@@ -1034,8 +1032,7 @@ def enviar_feedback():
     id_pergunta = data.get("id_pergunta")
     tema = (data.get("tema") or "").lower().capitalize()
     estrelas = data.get("estrelas")
-    if estrelas not in (1, 2, 3, 4, 5):
-        estrelas = None
+    if estrelas not in (1, 2, 3, 4, 5): estrelas = None
     versao_pergunta = data.get("versao_pergunta")
     comentario = data.get("comentario")
     dificuldade = (data.get("dificuldade") or "").lower().capitalize()

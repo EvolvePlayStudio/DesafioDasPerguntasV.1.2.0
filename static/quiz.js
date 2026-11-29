@@ -621,7 +621,7 @@ async function enviarResposta() {
     try {
       let totalAcertos = pergunta_selecionada.total_acertos || 0;
       let totalRespostas = pergunta_selecionada.total_respostas || 0;
-      if (!MODO_VISITANTE && !idsReservados.includes(idUsuario)) { // Se estiver logado e não for admin
+      if (!MODO_VISITANTE && !isAdmin) {
         if (acertou) totalAcertos ++;
         totalRespostas ++;
       }
