@@ -1597,7 +1597,7 @@ def gerar_token_confirmacao(tamanho=32):
 @app.route("/home")
 def home():
     id_usuario = session.get("id_usuario")
-    visitante = session.get("visitante", False)
+    visitante = session.get("visitante")
     usuario_autorizado = True if id_usuario in privileged_ids else False
 
     return render_template(
@@ -1858,11 +1858,15 @@ def listar_perguntas():
     # Configurações locais
     limit = 60 if modo == 'desafio' else 1000
 
+    print(f"Modo visitante é {modo_visitante}")
     # Validações
     if not tema or modo not in ('desafio', 'revisao'):
         app.logger.error("Parâmetros inválidos ou ausentes")
         return jsonify({'erro': 'Parâmetros inválidos ou ausentes'}), 400
-    if not id_usuario and not modo_visitante:
+    if modo_visitante == None:
+        app.logger.error("Modo visitante não identificado")
+        return jsonify({'erro': 'Modo visitante não identificado'}), 401
+    if not id_usuario and modo_visitante == False:
         app.logger.error("Usuário não autenticado")
         return jsonify({'erro': 'Usuário não autenticado'}), 401
     if not id_visitante and modo_visitante:
@@ -2303,7 +2307,7 @@ def atualizar_energia_usuario(cur, id_usuario, energia_atual, u_sessao):
 @app.route('/api/recarregar_energia_usuario', methods=['GET'])
 def recarregar_energia_home():   
     id_usuario = session.get('id_usuario')
-    if not id_usuario:
+    if not id_usuario or session.get('visitante'):
         return jsonify(success=False, message="Sessão expirada", erro="ID de usuário não encontrado"), 401
 
     conn = cur = None
@@ -2358,8 +2362,9 @@ def recarregar_energia_home():
         }
         return jsonify(resposta)
     except Exception as erro:
+        if conn: conn.rollback()
         app.logger.exception("Erro ao recarregar energia na home")
-        return jsonify({'success': False, 'message': 'Erro interno', 'erro': erro}), 500
+        return jsonify({'success': False, 'message': 'Erro interno', 'erro': str(erro)}), 500
     finally:
         if cur: cur.close()
         if conn: conn.close()
@@ -3136,8 +3141,8 @@ def registrar_pagina_visitada(pagina, id_visitante=None, id_usuario=None, modo_v
     conn = cur = None
     if not id_usuario: id_usuario = session.get('id_usuario')
     if not id_visitante: id_visitante = session.get('id_visitante')
-    if not modo_visitante: modo_visitante = session.get('visitante')
-
+    if modo_visitante == None: modo_visitante = session.get('visitante')
+    print('Registrando')
     # Bloqueia registro de página para admins
     if id_usuario in privileged_ids or id_visitante in ids_visitante_admin:
         return

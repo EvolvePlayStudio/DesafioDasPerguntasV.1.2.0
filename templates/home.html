@@ -822,7 +822,7 @@
   </script>
 
 </head>
-<body data-modo-visitante="{{ session.get('visitante', False) | tojson }}">
+<body data-modo-visitante="{{ visitante | tojson }}">
   <div class="topo-layout-wrapper">
     <!-- Anúncio Esquerdo (Fica na Coluna 1 no PC, no Topo no Mobile) -->
     <div id="banner-topo-esquerda" class="ad-banner-block">

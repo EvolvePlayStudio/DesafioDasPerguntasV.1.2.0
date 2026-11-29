@@ -5,6 +5,11 @@ const maxEnergiaParaVisitantes = 30;
 
 document.addEventListener("DOMContentLoaded", async () => {
 
+  function redirecionarParaLogin(mensagemLogin = null) {
+    if (mensagemLogin) localStorage.setItem("auth_message", mensagemLogin);
+    window.location.href = "/login";
+  }
+
   // Exige ir para o login caso a versão do app tenha sido modificada
   function validateAppVersionHome() { // Depois pode ir para o utils
     /*
@@ -19,7 +24,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   let tema_atual = null;
   let idVisitante = localStorage.getItem("id_visitante");
   const idUsuario = localStorage.getItem("id_usuario");
-  const MODO_VISITANTE = document.body.dataset.modoVisitante === "true";
+  const rawModoVisitante = document.body.dataset.modoVisitante;
+  const MODO_VISITANTE =
+    rawModoVisitante === "true" ? true :
+    rawModoVisitante === "false" ? false :
+    null;
+
+  if (MODO_VISITANTE === null) redirecionarParaLogin('Sessão expirada')
+  else if (MODO_VISITANTE === false) {
+    if (!idUsuario) redirecionarParaLogin('Sessão expirada');
+    // validateAppVersionHome();
+  }
+
   const maxEnergiaUsuarios = 500;
   localStorage.setItem("modoVisitante", MODO_VISITANTE ? "true" : "false");
   localStorage.setItem('limite_energia', maxEnergiaUsuarios);
@@ -27,15 +43,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   const isAdmin = window.ADS_CONFIG.isAdmin;
   const controleLogs = {};
   const cotasVisitante = {'Fácil': 1, 'Médio': 3, 'Difícil': 3, 'Extremo': 0}; // 4. Cotas máximas permitidas para visitantes
-
-  if (!MODO_VISITANTE) { // Verifica se deve expirar a sessão
-    if (!idUsuario) { // Caso o id de usuário não tenha sido identificado
-      localStorage.setItem("auth_message", "Sessão expirada");
-      window.location.href = "/login";
-    }
-    validateAppVersionHome();
-  }
-
   const mensagem            = document.getElementById("mensagem");
 
   // Widgets do modal
@@ -429,9 +436,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       registrarLog('Retorno - registrando modo teste');
       return;
     }
-    if (!permitir_escolher_tema) {
-      return;
-    } 
+    if (!permitir_escolher_tema) return;
 
     playSound("click");
     permitir_escolher_tema = false; // Para não tentar iniciar outro enquanto um quiz é carregado
@@ -485,6 +490,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       registrarLog('Retorno - sem energia');
       return;
     }
+    
     exibirMensagem(mensagem, "Preparando quiz...", '#d1d1d1ff', false, false, 'flex')
 
     // Carrega as perguntas para o quiz
@@ -624,8 +630,15 @@ document.addEventListener("DOMContentLoaded", async () => {
           mensagem.style.opacity = 0;
           permitir_escolher_tema = true;
         }
+        
         else {
-          exibirMensagem(mensagem, `Não foi possível iniciar o quiz no tema ${tema_atual}`, corMensagemAlerta, true, false, 'flex');
+          if (response.status === 401) {
+            registrarLog('1.Erro - Quiz não iniciado');
+            redirecionarParaLogin("Sessão expirada");
+            return;
+          }
+          registrarLog('2.Erro - Quiz não iniciado');
+          exibirMensagem(mensagem, 'Não foi possível iniciar o quiz, tente novamente mais tarde', 'red', true, false, 'flex');
           desbloquearBotoes();
         }
       }
@@ -633,7 +646,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     catch (error) {
       console.error("Erro ao carregar perguntas", error)
       // Permite alterar novamente o tipo de pergunta e tema
-      exibirMensagem(mensagem, `Ocorreu um erro e não foi possível iniciar o seu quiz, tente novamente mais tarde`, 'red', true, false, 'flex');
+      exibirMensagem(mensagem, 'Não foi possível iniciar o quiz, tente novamente mais tarde', 'red', true, false, 'flex');
       desbloquearBotoes();
       registrarLog(`Erro: ${error}`);
     }
@@ -820,73 +833,53 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  // Função que roda a cada 5 segundos
-  function verificarAtualizacaoEnergia() {
-    if (document.visibilityState !== 'visible' || MODO_VISITANTE) return;
-    //if (isAdmin) localStorage.removeItem('ultima_data_verificacao');
+  function sincronizarEnergiaUsuario(paginaHomeCarregada, logPrefixo = "") {
+    if (!paginaHomeCarregada && document.visibilityState !== 'visible') return
 
-    // Pega a data local correta no formato YYYY-MM-DD respeitando o fuso do Brasil
     const hoje = new Date().toLocaleDateString('en-CA');
-    
-    // Recupera a última data salva no localStorage do navegador
-    const ultimaDataVerificada = localStorage.getItem('ultima_data_verificacao');
-
-    // Se a data de hoje for diferente da última salva, o dia virou!
-    if (ultimaDataVerificada !== hoje) {
+    if (!paginaHomeCarregada){
+      const ultimaDataVerificada = localStorage.getItem('ultima_data_verificacao');
+      if (ultimaDataVerificada === hoje) return;
       localStorage.setItem('ultima_data_verificacao', hoje);
-
-      // Chama a rota do backend para processar a recarga de energia do novo dia
-      fetch('/api/recarregar_energia_usuario', {
-        method: 'GET',
-        headers: {'Content-Type': 'application/json'}
-      })
-      .then(response => response.json()) // Serve para acessar data.perguntas_restantes por exemplo
-      .then(data => {
-        if (data.success) {
-          localStorage.setItem('ultima_data_verificacao', hoje);
-          animarAtualizacaoEnergia(data);
-          if (data.bonus_energia && data.bonus_energia.length > 0 && isAdmin) {
-            console.log("🎁 Bônus de temas disponíveis:", data.bonus_energia);
-          }
-          atualizarBadgesBonus(data.bonus_energia);
-          window.bonusTemasAtuais = data.bonus_energia;
-        } else console.warn("Não foi possível atualizar a energia:", data.message);
-      })
-      .catch(error => {
-        console.error("Erro na requisição de energia:", error);
-      });
     }
-  }
 
-  // Consulta recarga de energia e missões semanais
-  if (!MODO_VISITANTE) { 
-    setInterval(verificarAtualizacaoEnergia, 5000); // Dispara a verificação a cada 5 segundos (5000 ms)
-
-    // Chama a rota do backend para processar a recarga de energia do novo dia
     fetch('/api/recarregar_energia_usuario', {
       method: 'GET',
-      headers: {'Content-Type': 'application/json'}
+      headers: { 'Content-Type': 'application/json' }
     })
-    .then(response => response.json()) // Serve para acessar data.perguntas_restantes por exemplo
+    .then(response => {
+      if (response.status === 401) {
+        redirecionarParaLogin("Sessão expirada");
+        return null;
+      }
+      return response.json();
+    })
     .then(data => {
+      if (!data) return;
+
       if (data.success) {
+        if (!paginaHomeCarregada) localStorage.setItem('ultima_data_verificacao', hoje);
         animarAtualizacaoEnergia(data);
-        if (data.bonus_energia && data.bonus_energia.length > 0 && isAdmin) {
-          console.log("🎁 Bônus de temas disponíveis:", data.bonus_energia);
-        }
         atualizarBadgesBonus(data.bonus_energia);
         window.bonusTemasAtuais = data.bonus_energia;
-        permitir_escolher_tema = true;
+        if (paginaHomeCarregada) permitir_escolher_tema = true;
       } else {
-        registrarLog(`1.Erro na requisição de energia: ${data.erro}`);
-        console.error("Não foi possível atualizar a energia:", data);
+        registrarLog(`${logPrefixo}.1 Erro na requisição de energia: ${data.erro}`);
+        console.error("Não foi possível atualizar a energia:", data.message || data);
       }
-      exibirModalEmailOuEnergia(data.dados_missoes || null);
+
+      if (paginaHomeCarregada) exibirModalEmailOuEnergia(data.dados_missoes || null);
     })
     .catch(error => {
-      registrarLog(`2.Erro na requisição de energia: ${error}`);
+      registrarLog(`${logPrefixo}.2 Erro na requisição de energia: ${error}`);
       console.error("Erro na requisição de energia:", error);
     });
+  }
+
+  // Consulta recarga de energia
+  if (!MODO_VISITANTE){
+    setInterval(() => sincronizarEnergiaUsuario(false, '2'), 5000);
+    sincronizarEnergiaUsuario(true, '1');
   }
   registrarLog('Home');
 
