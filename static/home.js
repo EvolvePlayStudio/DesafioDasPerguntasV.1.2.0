@@ -420,6 +420,17 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function iniciarQuiz(event) {
 
+    function tratarErrosInicioQuiz(response, prefixo = "0") {
+      if (response.status === 401) { 
+          registrarLog(`${prefixo}.1 Erro - Quiz não iniciado`);
+          redirecionarParaLogin("Sessão expirada");
+          return;
+      }
+      registrarLog(`${prefixo}.2 Erro - Quiz não iniciado`);
+      exibirMensagem(mensagem, 'Não foi possível iniciar o quiz, tente novamente mais tarde', 'red', true, false, 'flex');
+      permitir_escolher_tema = true;
+    }
+
     try { // Registra tentativa de início de quiz caso seja o primeiro login na conta do usuário
       if (!MODO_VISITANTE) {
         let jaTentouAntes = localStorage.getItem('primeira_tentativa_inicio_quiz');
@@ -427,8 +438,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!jaTentouAntes) registrarLog('Tentativa de iniciar Quiz');
       }
     } catch (error) {console.error("Erro no bloco de rastreamento:", error)};
-
-    function desbloquearBotoes() {permitir_escolher_tema = true};
 
     // Retorna caso não seja permitido iniciar o quiz
     const config = window.ADS_CONFIG;
@@ -448,7 +457,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (!tema_atual) {
       console.error("Tema não definidos na URL");
-      desbloquearBotoes();
+      permitir_escolher_tema = true;
       registrarLog('Retorno - tema não definido');
       return;
     };
@@ -486,7 +495,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       else {
         exibirMensagem(mensagem, `É necessário criar uma conta para ter acesso ao conteúdo completo do jogo`, corMensagemAlerta, true, false, 'flex');
       }
-      desbloquearBotoes();
+      permitir_escolher_tema = true;
       registrarLog('Retorno - sem energia');
       return;
     }
@@ -506,16 +515,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         const rankingUsuario = obterInfoRankingAtual(tema_atual).ranking;
         const response = await fetchAutenticado(`/api/perguntas?tema=${tema_atual}&modo=desafio&ranking-usuario=${rankingUsuario}`)
         
-        // Pode ser bom tratar quando a resposta não seja ok
         if (response.ok) {
           const data = await response.json();
 
-          // Ids de perguntas que devem ser respondidas primeiro pelos usuários
-          localStorage.setItem("ids_prioritarios", JSON.stringify(data["ids_prioritarios"] ?? []));
-
           // Atualiza as pontuações do usuário no tema e as perguntas no localStorage
           localStorage.setItem("pontuacoes_usuario", JSON.stringify(data["pontuacoes_usuario"]));
-          localStorage.setItem("pontuacao_anterior", JSON.parse(localStorage.getItem("pontuacoes_usuario"))[tema_atual]);
+          localStorage.setItem("pontuacao_anterior", JSON.parse(localStorage.getItem("pontuacoes_usuario"))[tema_atual]); // Para usar na tela de resultado
           localStorage.setItem("perguntas", JSON.stringify(data["perguntas"]));
 
           // Analisar se pode prosseguir com o quiz de acordo com o estoque de perguntas
@@ -549,10 +554,13 @@ document.addEventListener("DOMContentLoaded", async () => {
           }
           else {
             exibirMensagem(mensagem, `Você não possui perguntas disponíveis no tema ${tema_atual} no momento`, corMensagemAlerta, true, false, 'flex');
-            desbloquearBotoes();
+            permitir_escolher_tema = true;
             registrarLog(`Retorno - sem perguntas no tema ${tema_atual}`);
             return;
           }
+        }
+        else {
+          tratarErrosInicioQuiz(response, '1');
         }
       }
       else { // modo visitante
@@ -597,8 +605,8 @@ document.addEventListener("DOMContentLoaded", async () => {
           const haPerguntas = Object.values(data.perguntas).some(arr => arr.length > 0);
           if (!haPerguntas || encerrar_quiz) {
             exibirMensagem(mensagem, `É necessário criar uma conta para acessar mais perguntas no tema ${tema_atual}`, corMensagemAlerta, true, false, 'flex');
-            desbloquearBotoes();
-            return
+            permitir_escolher_tema = true;
+            return;
           }
           
           // Grava as perguntas e a pontuação antes de inicar o quiz do visitante no localStorage
@@ -630,24 +638,15 @@ document.addEventListener("DOMContentLoaded", async () => {
           mensagem.style.opacity = 0;
           permitir_escolher_tema = true;
         }
-        
         else {
-          if (response.status === 401) {
-            registrarLog('1.Erro - Quiz não iniciado');
-            redirecionarParaLogin("Sessão expirada");
-            return;
-          }
-          registrarLog('2.Erro - Quiz não iniciado');
-          exibirMensagem(mensagem, 'Não foi possível iniciar o quiz, tente novamente mais tarde', 'red', true, false, 'flex');
-          desbloquearBotoes();
+          tratarErrosInicioQuiz(response, '2');
         }
       }
     }
     catch (error) {
       console.error("Erro ao carregar perguntas", error)
-      // Permite alterar novamente o tipo de pergunta e tema
       exibirMensagem(mensagem, 'Não foi possível iniciar o quiz, tente novamente mais tarde', 'red', true, false, 'flex');
-      desbloquearBotoes();
+      permitir_escolher_tema = true;
       registrarLog(`Erro: ${error}`);
     }
   }
@@ -740,7 +739,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     // --- FLUXO PRINCIPAL ---
     try {
       // --- CONTROLE DE FREQUÊNCIA DO MODAL DE E-MAIL (1 vez por dia) ---
-      const CHAVE_TEMPO_AVISO_EMAIL = "ultimo_horario_aviso_email_exibido";
+      const CHAVE_TEMPO_AVISO_EMAIL = `${idUsuario}ultimo_horario_aviso_email_exibido`;
       const ultimoAvisoEmail = localStorage.getItem(CHAVE_TEMPO_AVISO_EMAIL);
       const agora = new Date().getTime();
       const UM_DIA_EM_MS = 24 * 60 * 60 * 1000; // 24 horas

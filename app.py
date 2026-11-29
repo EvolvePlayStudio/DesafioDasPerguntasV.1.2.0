@@ -33,7 +33,7 @@ invite_token = os.getenv("TOKEN_CONVITE")
 # Algumas variáveis abaixo podem ir para o utils.py futuramente
 SITE_EM_MANUTENCAO = False
 # O 2 primeiros ids de visitante são de desktop e o segundo é de mobile
-ids_visitante_admin = ['7f737c0d-cd81-4683-8141-0e2f64aa6659', '0ad9df6c-e208-46c1-abdc-402b9d55bee1', 'd103db0e-cd5d-4743-a67c-2cdf0f282892']
+ids_visitante_admin = ['e6631e27-9b9c-4f13-a336-a3353b1bd1fe', '0ad9df6c-e208-46c1-abdc-402b9d55bee1', 'd103db0e-cd5d-4743-a67c-2cdf0f282892']
 
 sdk = mercadopago.SDK(ACCESS_TOKEN_MERCADO_PAGO)
 DIFERENCA_PERGUNTAS_RESTANTES = 40 # Para compra de pacotes de energia
@@ -1847,6 +1847,7 @@ def listar_perguntas():
     Retorna perguntas agrupadas por dificuldade conforme o modo (desafio/revisao).
     Retorna também as pontuações atuais do usuário em cada tema.
     """
+
     # Parâmetros de query
     tema = request.args.get('tema')
     modo = (request.args.get('modo') or '').lower()
@@ -1858,7 +1859,6 @@ def listar_perguntas():
     # Configurações locais
     limit = 60 if modo == 'desafio' else 1000
 
-    print(f"Modo visitante é {modo_visitante}")
     # Validações
     if not tema or modo not in ('desafio', 'revisao'):
         app.logger.error("Parâmetros inválidos ou ausentes")
@@ -3018,119 +3018,6 @@ def registrar_interacao_anuncio():
         if cur: cur.close()
         if conn: conn.close()
 
-@app.route('/api/missoes/registrar-disponiveis', methods=['POST'])
-def registrar_missoes_disponiveis():
-    dados = request.get_json(silent=True)
-    if not dados:
-        return jsonify({"erro": "Dados inválidos"}), 400
-
-    id_usuario = session.get("id_usuario")
-    if not id_usuario:
-        return jsonify({"erro": "Usuário não identificado"}), 401
-
-    missoes = dados.get("missoes")
-    if not isinstance(missoes, list) or len(missoes) == 0:
-        return jsonify({"erro": "Nenhuma missão enviada"}), 400
-
-    expirar_anteriores = bool(dados.get("expirar_anteriores", True))
-    duracao_horas = int(dados.get("duracao_janela_horas") or 72)
-
-    conn = cur = None
-    try:
-        agora_sp = datetime.now(tz_sp).replace(tzinfo=None, microsecond=0)
-        data_expiracao = agora_sp + timedelta(hours=duracao_horas)
-
-        conn = get_db_connection()
-        cur = conn.cursor()
-
-        if expirar_anteriores:
-            cur.execute(
-                """
-                UPDATE missoes_semanais_usuarios
-                SET status = 'Expirada',
-                    atualizado_em = %s
-                WHERE id_usuario = %s
-                  AND status = 'Disponível'
-                """,
-                (agora_sp, id_usuario),
-            )
-
-        inseridas_detalhes = []
-        for m in missoes:
-            categoria = m.get("categoria")
-            if categoria not in ("Global", "Temática"):
-                continue
-
-            codigo_missao = m.get("codigo_missao")
-            tipo_objetivo = m.get("tipo_objetivo") or "Acertar"
-            meta = m.get("meta")
-            max_tentativas = m.get("max_tentativas") if m.get("max_tentativas") is not None else m.get("max_perguntas")
-
-            parametros = {
-                "codigo_missao": codigo_missao,
-                "descricao": m.get("descricao", ""),
-                "dificuldade_missao": m.get("dificuldade_missao", "Médio"),
-                "dificuldades_perguntas": m.get("dificuldades_perguntas") or [],
-                "temas": m.get("temas") or [],
-                "meta": meta,
-                "max_tentativas": max_tentativas,
-            }
-
-            cur.execute(
-                """
-                INSERT INTO missoes_semanais_usuarios (
-                    id_usuario,
-                    categoria,
-                    tipo_objetivo,
-                    parametros,
-                    progresso_atual,
-                    tentativas_gastas,
-                    status,
-                    data_inicio,
-                    data_expiracao,
-                    criado_em,
-                    atualizado_em
-                )
-                VALUES (%s, %s, %s, %s::jsonb, %s, %s, %s, %s, %s, %s, %s)
-                RETURNING id
-                """,
-                (
-                    id_usuario,
-                    categoria,
-                    tipo_objetivo,
-                    json.dumps(parametros, ensure_ascii=False),
-                    0,
-                    0,
-                    "Disponível",
-                    None,
-                    data_expiracao,
-                    agora_sp,
-                    agora_sp,
-                ),
-            )
-            novo_id = cur.fetchone()[0]
-            inseridas_detalhes.append({
-                "id": novo_id,
-                "categoria": categoria,
-                "codigo_missao": codigo_missao,
-                "tipo_objetivo": tipo_objetivo,
-            })
-
-        conn.commit()
-        return jsonify({
-            "status": "sucesso",
-            "registradas": len(inseridas_detalhes),
-            "data_expiracao": data_expiracao.isoformat(),
-            "missoes": inseridas_detalhes,
-        }), 201
-    except Exception:
-        if conn: conn.rollback()
-        app.logger.exception("Erro ao tentar registrar missões disponíveis")
-        return jsonify({"erro": "Erro ao tentar registrar missões disponíveis"}), 500
-    finally:
-        if cur: cur.close()
-        if conn: conn.close()
-
 @app.route("/api/modo_teste", methods=["POST"])
 def registrar_modo_teste():
     data = request.get_json() or {}
@@ -3142,7 +3029,7 @@ def registrar_pagina_visitada(pagina, id_visitante=None, id_usuario=None, modo_v
     if not id_usuario: id_usuario = session.get('id_usuario')
     if not id_visitante: id_visitante = session.get('id_visitante')
     if modo_visitante == None: modo_visitante = session.get('visitante')
-    print('Registrando')
+
     # Bloqueia registro de página para admins
     if id_usuario in privileged_ids or id_visitante in ids_visitante_admin:
         return
