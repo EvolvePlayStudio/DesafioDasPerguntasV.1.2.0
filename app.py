@@ -36,7 +36,7 @@ SITE_EM_MANUTENCAO = False
 ids_visitante_admin = ['e6631e27-9b9c-4f13-a336-a3353b1bd1fe', 'e65a4824-cafe-4449-8ff5-b995b32f9d61', 'd103db0e-cd5d-4743-a67c-2cdf0f282892']
 
 sdk = mercadopago.SDK(ACCESS_TOKEN_MERCADO_PAGO)
-DIFERENCA_PERGUNTAS_RESTANTES = 40 # Para compra de pacotes de energia
+DIFERENCA_PERGUNTAS_RESTANTES = 100 # Para compra de pacotes de energia, se aumentar, bloqueia os pacotes com mais frequência
 
 # Tamanho padrão do lote/sessão entregue ao usuário
 TAMANHO_SESSAO = 20
