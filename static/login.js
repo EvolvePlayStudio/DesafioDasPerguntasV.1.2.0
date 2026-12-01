@@ -1,4 +1,5 @@
-import { idsVisitantesReservados } from "./utils.js";
+import { registrarLog } from "./utils.js";
+import { tratarMensagemErro } from "./utilsTemporario2.0.js";
 import { playSound, playKeySound } from './sound.js';
 
 const APP_VERSION_LOGIN = '1.8.9';
@@ -306,23 +307,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
           // Se passou na validação, exibe o CAPTCHA
           if (captchaContainer) {
-            try {
-              if (!idsVisitantesReservados.includes(idVisitante)) {
-                fetch('/api/registrar-acesso', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    pagina: 'Registro -> CAPTCHA',
-                    id_visitante: localStorage.getItem("id_visitante")
-                  })
-                })
-                .then(response => response.json())
-                .catch(error => console.error("Erro ao registrar acesso:", error));
-              }
-            } catch (e) {
-              console.error("Erro ao registrar acesso: ", e);
-            }
-
+            registrarLog('Registro -> CAPTCHA');
             containersChecks.forEach(c => c.style.display = "none");
             captchaContainer.hidden = false;
             register_form.querySelectorAll('input, label, .form-group').forEach(el => {
@@ -334,33 +319,21 @@ document.addEventListener('DOMContentLoaded', function () {
             if (btnRegister) btnRegister.disabled = true;
             await carregarCaptcha();
           }
-        } catch (error) {
+        } catch (e) {
           lbl_mensagem_registro.style.color = 'red';
           lbl_mensagem_registro.textContent = 'Servidor temporariamente indisponível';
           lbl_mensagem_registro.style.display = '';
-          console.error('Erro validação registro:', error);
+
+          const mensagemErro = tratarMensagemErro(e);
+          registrarLog(`Erro na validação de registro: ${mensagemErro}`);
+          console.error('Erro na validação de registro:', e);
         }
         return; // Espera o usuário completar CAPTCHA e submeter de novo
       }
 
       // Etapa final do CAPTCHA
-      try {
-        if (!idsVisitantesReservados.includes(idVisitante)) {
-          fetch('/api/registrar-acesso', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              pagina: 'Tentativa de Registro',
-              id_visitante: localStorage.getItem("id_visitante")
-            })
-          })
-          .then(response => response.json())
-          .catch(error => console.error("Erro ao registrar acesso:", error));
-        }
-      } catch (e) {
-        console.error("Erro ao registrar acesso: ", e);
-      }
-
+      registrarLog('Tentativa de Registro');
+      
       if (selecoes.length !== 3) {
         lbl_mensagem_registro.style.color = 'red';
         lbl_mensagem_registro.textContent = 'Selecione exatamente 3 imagens no CAPTCHA';
@@ -370,6 +343,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
       // Envia dados para registrar usuário
       try {
+
         lbl_mensagem_registro.style.color = 'rgb(228, 228, 228)'; // Usada também na parte de reenvio de email de confirmação
         lbl_mensagem_registro.textContent = 'Fazendo registro...';
         lbl_mensagem_registro.style.display = '';
@@ -388,7 +362,7 @@ document.addEventListener('DOMContentLoaded', function () {
             notificacoes_atualizacoes_site: check_notificacoes_atualizacoes_site.checked
           })
         });
-
+        
         if (!response.ok && response.status >= 500) {
           const text = await response.text().catch(() => null);
           throw new Error(`Servidor respondeu com status ${response.status} ${text || ''}`);
@@ -443,8 +417,10 @@ document.addEventListener('DOMContentLoaded', function () {
           carregarCaptcha();
         }
       } catch (error) {
+        const mensagemErro = tratarMensagemErro(error);
+        registrarLog(`Erro na tentativa de registro: ${mensagemErro}`);    
         lbl_mensagem_registro.style.color = 'red';
-        lbl_mensagem_registro.textContent = 'Erro na comunicação com o servidor';
+        lbl_mensagem_registro.textContent = 'O servidor está indisponível no momento';
         lbl_mensagem_registro.style.display = '';
         console.error('register submit error:', error);
       }

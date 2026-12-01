@@ -690,7 +690,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         },
         onSecundario: () => {
           // --- CONTROLE DE FREQUÊNCIA DE REENVIO (1 vez por dia / 24 horas) ---
-          const ULTIMO_ENVIO_CHAVE = "ultimo_horario_email_reenviado";
+          const ULTIMO_ENVIO_CHAVE = `${idUsuario}ultimo_horario_email_reenviado`;
           const ultimoEnvio = localStorage.getItem(ULTIMO_ENVIO_CHAVE);
           const agora = new Date().getTime();
           const UM_DIA_EM_MS = 24 * 60 * 60 * 1000; // 24 horas em milissegundos

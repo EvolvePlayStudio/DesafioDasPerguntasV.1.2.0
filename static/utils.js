@@ -531,3 +531,10 @@ export function registrarLog(textoLog) {
       })
     }).catch(error => console.error("Erro ao registrar acesso:", error));
 };
+// Funções e variáveis no utilsTemporario2.0
+export function tratarMensagemErro(e) {
+  const mensagemErro = e instanceof Error 
+    ? e.stack || e.message 
+    : typeof e === 'object' ? JSON.stringify(e) : String(e);
+  return mensagemErro
+}

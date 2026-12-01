@@ -68,7 +68,7 @@ CONFIG_MAX_COTAS_RANKING = {
     },
     'Lenda': {
         'Fácil':    0, # Parece não estar funcionando, ainda traz as perguntas de nível fácil no Lenda
-        'Médio':    2,
+        'Médio':    3,
         'Difícil':  16,
         'Extremo':  7
     }
