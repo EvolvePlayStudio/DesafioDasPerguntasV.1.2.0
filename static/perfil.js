@@ -1,6 +1,5 @@
 import { playSound } from "./sound.js"
-import { pontuacaoTemaPadraoVisitantes, sincronizarPontuacoesVisitante} from "./utils.js";
-import { CATALOGO_CONQUISTAS, maxPontuacaoTema, maxPontuacaoTotal, MEDALHAS_TIER, registrarLog } from "./utilsTemporario.js";
+import { pontuacaoTemaPadraoVisitantes, sincronizarPontuacoesVisitante, CATALOGO_CONQUISTAS, maxPontuacaoTema, maxPontuacaoTotal, MEDALHAS_TIER, registrarLog} from "./utils.js";
 
 const MODO_VISITANTE = localStorage.getItem("modoVisitante") === "true";
 let pontuacoes = {};

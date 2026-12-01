@@ -512,24 +512,24 @@ export const CATALOGO_CONQUISTAS= [
 export const MEDALHAS_TIER = {bronze: "🥉", prata: "🥈", ouro: "🥇"};
 export const PISO_RANKING = {"Aprendiz": 1000, "Estudante": 2000, "Sábio": 3000, "Lenda": 4000};
 export function registrarLog(textoLog) {
-    const agora = Date.now();
-    const ultimoEnvio = controleLogs[textoLog] || 0;
+  const agora = Date.now();
+  const ultimoEnvio = controleLogs[textoLog] || 0;
 
-    if (agora - ultimoEnvio < 20000) return;  // Ignora duplo envio em janelas de 20 segundos
-    controleLogs[textoLog] = agora;
+  if (agora - ultimoEnvio < 20000) return;  // Ignora duplo envio em janelas de 20 segundos
+  controleLogs[textoLog] = agora;
 
-    fetch('/api/registrar-acesso', {
-      method: 'POST',
-      keepalive: true,
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        pagina: textoLog,
-        id_visitante: idVisitante,
-        id_usuario: idUsuario
-      })
-    }).catch(error => console.error("Erro ao registrar acesso:", error));
+  fetch('/api/registrar-acesso', {
+    method: 'POST',
+    keepalive: true,
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      pagina: textoLog,
+      id_visitante: idVisitante,
+      id_usuario: idUsuario
+    })
+  }).catch(error => console.error("Erro ao registrar acesso:", error));
 };
 // Funções e variáveis no utilsTemporario2.0
 export function tratarMensagemErro(e) {

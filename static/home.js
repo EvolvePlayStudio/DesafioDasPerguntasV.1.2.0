@@ -1,6 +1,5 @@
-import { deveEncerrarQuiz, obterPerguntasDisponiveis, fetchAutenticado, exibirMensagem, obterInfoRankingAtual, pontuacaoTemaPadraoVisitantes, registrarInteracaoAnuncio, sincronizarPontuacoesVisitante, slugify, temas_disponiveis } from "./utils.js";
+import { deveEncerrarQuiz, obterPerguntasDisponiveis, exibirMensagem, obterInfoRankingAtual, pontuacaoTemaPadraoVisitantes, registrarLog, registrarInteracaoAnuncio, sincronizarPontuacoesVisitante, slugify, temas_disponiveis } from "./utils.js";
 import { playSound } from "./sound.js";
-
 const maxEnergiaParaVisitantes = 30;
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -368,28 +367,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (isAdmin && !MODO_VISITANTE) inserirBotaoModoTeste();
   exibirAnuncios();
-
-  function registrarLog(textoLog) {
-    const agora = Date.now();
-    const ultimoEnvio = controleLogs[textoLog] || 0;
-
-    if (agora - ultimoEnvio < 20000) return;  // Ignora duplo envio em janelas de 20 segundos
-    controleLogs[textoLog] = agora;
-
-    fetch('/api/registrar-acesso', {
-      method: 'POST',
-      keepalive: true,
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        pagina: textoLog,
-        id_visitante: idVisitante,
-        id_usuario: idUsuario,
-        modo_visitante: MODO_VISITANTE
-      })
-    }).catch(error => console.error("Erro ao registrar acesso:", error));
-  }
 
   function atualizarBadgesBonus(bonusArray) {
     // Garante que temos um array válido para iterar (evita erros se vier vazio ou undefined)
