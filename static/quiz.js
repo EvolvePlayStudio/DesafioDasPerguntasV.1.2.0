@@ -199,7 +199,6 @@ if (localStorage.getItem("perguntas_respondidas")) {
 let inicio_pergunta;  // horário inicial da pergunta
 let pergunta_selecionada;
 let regras_jogador; // Nome de variável alterado
-let ranking_jogador; // Nome de variável alterado
 let ranking_visual_anterior;
 let estrelas_iniciais;
 let comentario_inicial;
@@ -501,7 +500,7 @@ function calcularPontuacao() {
   }
   let pontos_ganhos = pontosBase;
   // Trata casos em que a pontuação do usuário ficaria acima do máximo permitido
-  if (pontuacoes_jogador[tema_atual] + maxPontuacaoTotal) {
+  if (pontuacoes_jogador[tema_atual] + pontos_ganhos >= maxPontuacaoTotal) {
     pontos_ganhos = info_ultimo_ranking.pontos_maximos - pontuacoes_jogador[tema_atual]
   }
   return pontos_ganhos;

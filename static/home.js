@@ -1,5 +1,6 @@
 import { deveEncerrarQuiz, obterPerguntasDisponiveis, exibirMensagem, obterInfoRankingAtual, pontuacaoTemaPadraoVisitantes, registrarLog, registrarInteracaoAnuncio, sincronizarPontuacoesVisitante, slugify, temas_disponiveis, tratarMensagemErro } from "./utils.js";
 import { playSound } from "./sound.js";
+
 const maxEnergiaParaVisitantes = 30;
 
 document.addEventListener("DOMContentLoaded", async () => {
