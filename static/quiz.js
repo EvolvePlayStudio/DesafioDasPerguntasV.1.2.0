@@ -1,4 +1,4 @@
-import { coresDificuldade, dificuldadesOrdenadas, deveEncerrarQuiz, idsReservados, obterDificuldadesDisponiveis, obterInfoRankingAtual, fetchAutenticado, registrarInteracaoAnuncio, simbolosRankings, idsVisitantesReservados, CATALOGO_CONQUISTAS, MEDALHAS_TIER} from "./utils.js"
+import { coresDificuldade, dificuldadesOrdenadas, deveEncerrarQuiz, idsReservados, obterDificuldadesDisponiveis, obterInfoRankingAtual, fetchAutenticado, registrarInteracaoAnuncio, simbolosRankings, idsVisitantesReservados, CATALOGO_CONQUISTAS, MEDALHAS_TIER, maxPontuacaoTotal} from "./utils.js"
 import { playSound, playKeySound } from "./sound.js"
 
 const id_visitante = localStorage.getItem("id_visitante");
@@ -473,20 +473,13 @@ function calcularPontuacao() {
   const dificuldade = pergunta_selecionada.dificuldade;
   if (!acertou) {
     let pontos_ganhos = 0;
-    // Casos em que a pergunta não vale pontos
-    if (dificuldade === "Fácil" && regras_jogador.pontos_acerto_facil === 0 || dificuldade === "Médio" && regras_jogador.pontos_acerto_medio === 0) {
-      pontos_ganhos = 0
-    }
-    else {
-      pontos_ganhos = regras_jogador.pontos_erro ?? -100;
-      // Trata casos em que a pontuação do usuário ficaria negativa
-      if (pontuacoes_jogador[tema_atual] + pontos_ganhos < 0) {
-        pontos_ganhos = -pontuacoes_jogador[tema_atual]
-      }
+    pontos_ganhos = regras_jogador.pontos_erro ?? -100;
+    // Trata casos em que a pontuação do usuário ficaria negativa
+    if (pontuacoes_jogador[tema_atual] + pontos_ganhos < 0) {
+      pontos_ganhos = -pontuacoes_jogador[tema_atual]
     }
     return pontos_ganhos;
   }
-  else if (pontuacoes_jogador[tema_atual] >= 5000) return 0 // O ideal seria pegar o valor de 5000 da base em vez de jogar diretamente aqui para caso mudasse
 
   let pontosBase = 0;
   switch (dificuldade) {
@@ -507,10 +500,9 @@ function calcularPontuacao() {
       return 0;
   }
   let pontos_ganhos = pontosBase;
-  
   // Trata casos em que a pontuação do usuário ficaria acima do máximo permitido
-  if (ranking_jogador === info_ultimo_ranking.ranking && pontuacoes_jogador[tema_atual] + pontos_ganhos > info_ultimo_ranking.pontos_maximos) {
-      pontos_ganhos = info_ultimo_ranking.pontos_maximos - pontuacoes_jogador[tema_atual]
+  if (pontuacoes_jogador[tema_atual] + maxPontuacaoTotal) {
+    pontos_ganhos = info_ultimo_ranking.pontos_maximos - pontuacoes_jogador[tema_atual]
   }
   return pontos_ganhos;
 }
