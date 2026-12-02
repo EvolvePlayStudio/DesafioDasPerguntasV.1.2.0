@@ -823,7 +823,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       // --- CONTROLE DE FREQUÊNCIA DO MODAL DE E-MAIL (1 vez por dia) ---
       const CHAVE_TEMPO_AVISO_EMAIL = `${idUsuario}ultimo_horario_aviso_email_exibido`;
       let ultimoAvisoEmail = localStorage.getItem(CHAVE_TEMPO_AVISO_EMAIL);
-      ultimoAvisoEmail = null;
+      //ultimoAvisoEmail = null;
       const agora = new Date().getTime();
       const UM_DIA_EM_MS = 24 * 60 * 60 * 1000; // 24 horas
 
