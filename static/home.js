@@ -1,4 +1,4 @@
-import { deveEncerrarQuiz, obterPerguntasDisponiveis, exibirMensagem, obterInfoRankingAtual, pontuacaoTemaPadraoVisitantes, registrarLog, registrarInteracaoAnuncio, sincronizarPontuacoesVisitante, slugify, temas_disponiveis } from "./utils.js";
+import { deveEncerrarQuiz, obterPerguntasDisponiveis, exibirMensagem, obterInfoRankingAtual, pontuacaoTemaPadraoVisitantes, registrarLog, registrarInteracaoAnuncio, sincronizarPontuacoesVisitante, slugify, temas_disponiveis, tratarMensagemErro } from "./utils.js";
 import { playSound } from "./sound.js";
 const maxEnergiaParaVisitantes = 30;
 
@@ -143,8 +143,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Renderiza os botões do header
   btnsHeader.forEach(btn => {btn.style.display = ""});
 
-  function abrirModal({titulo = "", corpoHTML = "", textoPrimario = null, textoSecundario = null, onPrimario = null, onSecundario = null, modalReenvioEmail = false, 
-    ativarBotaoPrimario = true, ativarBotaoSecundario = true
+  function abrirModal({titulo = "", corpoHTML = "", textoPrimario = null, textoSecundario = null, onPrimario = null, onSecundario = null, ativarBotaoPrimario = true, ativarBotaoSecundario = true
   }) {
     // Bloqueia interação geral
     btnModalPrimario.disabled = true;
@@ -155,10 +154,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }, 1000);
 
     // Conteúdo
-    if (!modalReenvioEmail) {
-      modal.querySelector("h3").textContent = titulo;
-      modal.querySelector("#texto-modal").innerHTML = corpoHTML;
-    }
+    modal.querySelector("h3").textContent = titulo;
+    modal.querySelector("#texto-modal").innerHTML = corpoHTML;
     if (spanEmail) spanEmail.textContent = "";
 
     // Botão primário
@@ -622,8 +619,118 @@ document.addEventListener("DOMContentLoaded", async () => {
       registrarLog(`Erro: ${error}`);
     }
   }
+
+  function exibirModalPrimeiroLogin(onConcluir) {
+    let escolhaEnviada = false;
+    const chaveModal = `${idUsuario}modal_inicial_exibido`;
+    const modal_inicial_exibido = localStorage.getItem(chaveModal);
+
+    if (modal_inicial_exibido !== 'false') {
+      if (typeof onConcluir === "function") onConcluir(); // Chama o próximo modal
+      return;
+    }
+
+    registrarLog('Modal de Boas Vindas');
+
+    function registrarEscolhaPesquisa(respostaPesquisa, prefixoMensagemErro) {
+      return fetch("/api/pesquisa-primeiro-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({respostaPesquisa}),
+        keepalive: true
+      })
+      .then(resp => {
+        if (resp.status === 401) {
+          redirecionarParaLogin("Sessão expirada");
+          return false;
+        }
+        return true;
+      })
+      .catch(e => {
+        const mensagemErro = tratarMensagemErro(e);
+        registrarLog(`${prefixoMensagemErro} ${mensagemErro}`);
+        console.error(prefixoMensagemErro, e);
+        return true;
+      });
+    }
+
+    function aplicarBloqueioBotaoPrimario() {
+      btnModalPrimario.disabled = true;
+      btnModalPrimario.style.cursor = "not-allowed";
+      btnModalPrimario.style.opacity = "0.5";
+    }
+
+    function liberarBotaoPrimario() {
+      btnModalPrimario.disabled = false;
+      btnModalPrimario.style.cursor = "pointer";
+      btnModalPrimario.style.opacity = "1";
+    }
+
+    function resetarEstiloBotaoPrimario() {
+      btnModalPrimario.disabled = false;
+      btnModalPrimario.style.cursor = "";
+      btnModalPrimario.style.opacity = "";
+    }
+
+    abrirModal({
+      titulo: "Bem-vindo!",
+      corpoHTML: `
+        <p>Nos primeiros 7 dias, você recebe <strong>+10</strong>⚡por dia (o dobro do normal) para subir nos rankings mais rapidamente.</p>
+        <p style="margin-top: 18px;">O que motivou você a criar uma conta em nosso website?</p>
+        <div id="opcoes-pesquisa-boas-vindas" style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
+          <label style="cursor: pointer; margin-left: -5px">
+            <input type="radio" name="motivo_cadastro" value="curiosidade_passatempo">
+            Estou apenas curioso ou procurando um passatempo
+          </label>
+          <label style="cursor: pointer; margin-left: -5px">
+            <input type="radio" name="motivo_cadastro" value="jogar_seriamente_pontos">
+            Pretendo jogar seriamente e tentar subir nos rankings
+          </label>
+        </div>
+      `,
+      textoPrimario: "Enviar Resposta",
+      textoSecundario: "Pular Pesquisa",
+      ativarBotaoPrimario: false,
+      onPrimario: async () => {
+        if (escolhaEnviada) return;
+        const selecionada = modal.querySelector('input[name="motivo_cadastro"]:checked');
+        if (!selecionada) return;
+
+        escolhaEnviada = true;
+        msgModal.style.display = "none";
+        localStorage.setItem(chaveModal, "true");
+        resetarEstiloBotaoPrimario();
+
+        const ok = registrarEscolhaPesquisa(selecionada.value, 'Erro ao salvar pesquisa de boas-vindas:');
+        if (!ok) return;
+
+        modal.classList.add("hidden");
+        if (typeof onConcluir === "function") onConcluir();
+      },
+      onSecundario: async () => {
+        msgModal.style.display = "none";
+        localStorage.setItem(chaveModal, "true");
+        resetarEstiloBotaoPrimario();
+
+        if (!escolhaEnviada) {
+          escolhaEnviada = true;
+          const ok = registrarEscolhaPesquisa("pesquisa_pulada", "Erro ao registrar pulo da pesquisa:");
+          if (!ok) return;
+        }
+
+        modal.classList.add("hidden");
+        if (typeof onConcluir === "function") onConcluir();
+      },
+    });
+
+    // Agora os radios já existem dentro de #modal
+    aplicarBloqueioBotaoPrimario();
+    modal.querySelectorAll('input[name="motivo_cadastro"]').forEach(radio => {
+      radio.addEventListener("change", liberarBotaoPrimario);
+    });
+  }
   
-  async function exibirModalEmailOuEnergia(dadosMissoes = null) {
+  async function exibirModalEmailOuEnergia() {
     const emailConfirmado = localStorage.getItem("email_confirmado") === "true";
     const emailUsuario = localStorage.getItem("email_usuario") || "";
       
@@ -655,23 +762,27 @@ document.addEventListener("DOMContentLoaded", async () => {
     function exibirModalConfirmacaoEmail(onCloseCallback) {
       registrarLog("Modal de confirmação de e-mail");
       abrirModal({
+        titulo: "Confirmação de e-mail pendente",
+        corpoHTML: `
+          Confirme o e-mail <span id="email-usuario" class="email-destaque">${emailUsuario}</span> para liberar a loja do jogo e evitar bloqueios futuros
+          <br><br>
+          <span style="font-size: 0.8rem">Obs: O e-mail da conta pode ser alterado na tela de opções</span>
+        `,
         textoPrimario: "Fechar",
         textoSecundario: "Reenviar e-mail",
         onPrimario: () => {
           modal.classList.add("hidden");
-          localStorage.setItem("modal_confirmacao_email_exibido", "true");
-          msgModal.style.display = 'none'; // Remove mensagem para não ficar no próximo modal
-          
-          // Dispara o próximo passo (abre o modal de plano inicial)
-          if (typeof onCloseCallback === 'function') onCloseCallback();
+          msgModal.style.display = "none";
+
+          if (typeof onCloseCallback === "function") onCloseCallback();
         },
         onSecundario: () => {
           // --- CONTROLE DE FREQUÊNCIA DE REENVIO (1 vez por dia / 24 horas) ---
           const ULTIMO_ENVIO_CHAVE = `${idUsuario}ultimo_horario_email_reenviado`;
           const ultimoEnvio = localStorage.getItem(ULTIMO_ENVIO_CHAVE);
           const agora = new Date().getTime();
-          const UM_DIA_EM_MS = 24 * 60 * 60 * 1000; // 24 horas em milissegundos
-          const podeReenviar = !ultimoEnvio || (agora - parseInt(ultimoEnvio) > UM_DIA_EM_MS);
+          const UM_DIA_EM_MS = 24 * 60 * 60 * 1000;
+          const podeReenviar = !ultimoEnvio || (agora - parseInt(ultimoEnvio, 10) > UM_DIA_EM_MS);
 
           if (!podeReenviar) {
             msgModal.innerText = "Um e-mail de confirmação já foi enviado recentemente";
@@ -682,7 +793,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
           msgModal.innerText = "Enviando e-mail de confirmação...";
           msgModal.style.display = "block";
-          msgModal.style.color = 'rgb(228, 228, 228)';
+          msgModal.style.color = "rgb(228, 228, 228)";
 
           fetch("/reenviar-email-confirmacao", {
             method: "POST",
@@ -703,8 +814,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             msgModal.innerText = "Erro de comunicação com o servidor";
             msgModal.style.color = "red";
           });
-        },
-        modalReenvioEmail: true
+        }
       });
     }
 
@@ -712,7 +822,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
       // --- CONTROLE DE FREQUÊNCIA DO MODAL DE E-MAIL (1 vez por dia) ---
       const CHAVE_TEMPO_AVISO_EMAIL = `${idUsuario}ultimo_horario_aviso_email_exibido`;
-      const ultimoAvisoEmail = localStorage.getItem(CHAVE_TEMPO_AVISO_EMAIL);
+      let ultimoAvisoEmail = localStorage.getItem(CHAVE_TEMPO_AVISO_EMAIL);
+      ultimoAvisoEmail = null;
       const agora = new Date().getTime();
       const UM_DIA_EM_MS = 24 * 60 * 60 * 1000; // 24 horas
 
@@ -722,8 +833,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (deveExibirAvisoEmail) {
         localStorage.setItem(CHAVE_TEMPO_AVISO_EMAIL, agora.toString());
         exibirModalConfirmacaoEmail(exibirModalEnergiaBaixa);
-        spanEmail.textContent = emailUsuario;
-      } else exibirModalEnergiaBaixa(); // Verifica dentro da função se deve exibir de fato
+      } else {
+        exibirModalEnergiaBaixa();
+      }
     } catch (e) {
       console.error("Erro ao tentar gerenciar modais de entrada", e);
     }
@@ -735,7 +847,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       corpoHTML: `
       Considere se registrar para obter as seguintes vantagens:
         <ul>
-          <li>📚 Acesso a mais de 1000 perguntas</li>
+          <li>📚 Acesso a mais de 1500 perguntas</li>
           <li>🏆 Pontuações e rankings salvos</li>
           <li>⭐ Revisão com perguntas favoritadas</li>
           <li>📩 Notificações por e-mail de novidades</li>
@@ -805,10 +917,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function sincronizarEnergiaUsuario(paginaHomeCarregada, logPrefixo = "") {
-    if (!paginaHomeCarregada && document.visibilityState !== 'visible') return
-
     const hoje = new Date().toLocaleDateString('en-CA');
-    if (!paginaHomeCarregada){
+    if (!paginaHomeCarregada) {
+      if (document.visibilityState !== 'visible') return;
       const ultimaDataVerificada = localStorage.getItem('ultima_data_verificacao');
       if (ultimaDataVerificada === hoje) return;
       localStorage.setItem('ultima_data_verificacao', hoje);
@@ -839,10 +950,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         console.error("Não foi possível atualizar a energia:", data.message || data);
       }
 
-      if (paginaHomeCarregada) exibirModalEmailOuEnergia(data.dados_missoes || null);
+      if (paginaHomeCarregada) {
+        const podeExibirInicial = localStorage.getItem(`${idUsuario}modal_inicial_exibido`) === "false";
+        if (podeExibirInicial) {exibirModalPrimeiroLogin(() => {exibirModalEmailOuEnergia()});
+        } else exibirModalEmailOuEnergia();
+      }
     })
     .catch(error => {
-      registrarLog(`${logPrefixo}.2 Erro na requisição de energia: ${error}`);
+      const mensagemErro = tratarMensagemErro(error);
+      registrarLog(`${logPrefixo}.2 Erro na requisição de energia: ${mensagemErro}`);
       console.error("Erro na requisição de energia:", error);
     });
   }

@@ -82,7 +82,12 @@ document.addEventListener('DOMContentLoaded', function () {
   const btnEntrarSemLogin = document.getElementById("entrar-visitante")
   btnEntrarSemLogin.addEventListener("click", () => {
     playSound("click");
-    localStorage.setItem("modoVisitante", "true");
+
+    let emailLogin = document.getElementById('email').value;
+    if (!emailLogin) emailLogin = 'Nenhum';
+    registrarLog(`Modo visitante, e-mail digitado: ${emailLogin}`);
+    
+    localStorage.setItem("modoVisitante", "true"); // Pode dar problema caso o usuário abra 2 abas, 1 como visitante e 1 como usuário logado
     localStorage.setItem("app_version", APP_VERSION_LOGIN);
     window.location.href = "/entrar_visitante";
   })
@@ -458,12 +463,12 @@ document.addEventListener('DOMContentLoaded', function () {
           localStorage.setItem("email_confirmado", data.email_confirmado);
 
           if (data.opcoes_usuario) localStorage.setItem('opcoes_usuario', JSON.stringify(data.opcoes_usuario));
-          localStorage.setItem("modal_confirmacao_email_exibido", false);
+          localStorage.setItem(`${data.id_usuario}modal_inicial_exibido`, data.modal_inicial_exibido);
           localStorage.setItem("email_usuario", data.email);
           localStorage.setItem("modoVisitante", "false");
           localStorage.setItem("app_version", APP_VERSION_LOGIN);
           window.location.href = "/home";
-        } 
+        }
         else {
           fetch('/api/registrar-acesso', { // Registra na base o erro ocorrido
             method: "POST",

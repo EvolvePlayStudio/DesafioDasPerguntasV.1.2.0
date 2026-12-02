@@ -117,6 +117,38 @@ CONQUISTAS_PONTUACOES = {
     "progresso_ouro",
 }
 
+@app.route("/api/pesquisa-primeiro-login", methods=["POST"])
+def pesquisa_primeiro_login():
+    id_usuario = session.get("id_usuario")
+    if not id_usuario or session.get("visitante"):
+        return jsonify({"success": False, "message": "Sessão expirada"}), 401
+
+    dados = request.get_json(silent=True) or {}
+    resposta_pesquisa = dados.get("respostaPesquisa")
+
+    conn = cur = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+
+        # Marca no cadastro que o modal inicial já foi exibido/concluído
+        cur.execute("""
+            UPDATE usuarios_registrados
+            SET modal_inicial_exibido = TRUE,
+            motivo_criacao_conta = %s
+            WHERE id_usuario = %s
+        """, (resposta_pesquisa, id_usuario))
+
+        conn.commit()
+        return jsonify({"success": True})
+    except Exception as erro:
+        if conn: conn.rollback()
+        app.logger.exception("Erro ao registrar pesquisa de primeiro login")
+        return jsonify({"success": False, "message": "Erro interno", "erro": str(erro)}), 500
+    finally:
+        if cur: cur.close()
+        if conn: conn.close()
+
 @app.route('/api/quiz/estado-conquistas', methods=['POST'])
 def estado_conquistas_quiz():
     id_usuario = session.get('id_usuario')
@@ -2274,7 +2306,7 @@ def verificar_bonus_temas():
         if cur: cur.close()
         if conn: conn.close()
     
-def atualizar_energia_usuario(cur, id_usuario, energia_atual, u_sessao):
+def atualizar_energia_usuario(cur, id_usuario, energia_atual, u_sessao, data_registro=None):
     """
     Calcula o ganho acumulado de energia e atualiza o registro no banco de dados.
     """
@@ -2285,9 +2317,17 @@ def atualizar_energia_usuario(cur, id_usuario, energia_atual, u_sessao):
     if u_sessao:
         dias_passados = (agora_sp.date() - u_sessao.date()).days
         if dias_passados > 0:
-            # Ganho de +5 por dia, limitado ao teto máximo de +30 de recarga
-            ganho_diario = min(dias_passados * 5, 30)
-            nova_energia += ganho_diario
+            ganho_acumulado = 0
+            for passo in range(1, dias_passados + 1):
+                dia_ref = u_sessao.date() + timedelta(days=passo)
+                na_primeira_semana = (
+                    data_registro is not None
+                    and 0 <= (dia_ref - data_registro.date()).days < 7
+                )
+                incremento_dia = 10 if na_primeira_semana else 5
+                ganho_acumulado = min(ganho_acumulado + incremento_dia, 30)
+
+            nova_energia += ganho_acumulado
 
     # Respeita o teto máximo global absoluto de 500
     nova_energia = min(nova_energia, 500)
@@ -2314,7 +2354,7 @@ def recarregar_energia_home():
 
         # 1. PEGA AS INFORMAÇÕES NECESSÁRIAS NO BANCO
         cur.execute("""
-            SELECT perguntas_restantes, ultima_sessao
+            SELECT perguntas_restantes, ultima_sessao, data_registro
             FROM usuarios_registrados WHERE id_usuario = %s
         """, (id_usuario,))
         usuario = cur.fetchone()
@@ -2328,7 +2368,8 @@ def recarregar_energia_home():
             cur=cur,
             id_usuario=id_usuario,
             energia_atual=energia_antiga,
-            u_sessao=usuario['ultima_sessao']
+            u_sessao=usuario['ultima_sessao'],
+            data_registro=usuario['data_registro']
         )
 
         # 3. Analisa se o usuário possui bônus válidos para algum tema
