@@ -732,7 +732,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   
   async function exibirModalEmailOuEnergia() {
-    const emailConfirmado = localStorage.getItem("email_confirmado") === "true";
+    const emailNaoConfirmado = localStorage.getItem(`${idUsuario}email_confirmado`) === "false";
     const emailUsuario = localStorage.getItem("email_usuario") || "";
       
     // --- FUNÇÃO 2: Modal de Energia Baixa ---
@@ -829,7 +829,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const UM_DIA_EM_MS = 24 * 60 * 60 * 1000; // 24 horas
 
       // Deve exibir se o e-mail NÃO está confirmado e (nunca apareceu OU já passou 1 dia)
-      const deveExibirAvisoEmail = !emailConfirmado && (!ultimoAvisoEmail || (agora - parseInt(ultimoAvisoEmail) > UM_DIA_EM_MS));
+      const deveExibirAvisoEmail = emailNaoConfirmado && (!ultimoAvisoEmail || (agora - parseInt(ultimoAvisoEmail) > UM_DIA_EM_MS));
 
       if (deveExibirAvisoEmail) {
         localStorage.setItem(CHAVE_TEMPO_AVISO_EMAIL, agora.toString());
@@ -941,6 +941,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (!data) return;
 
       if (data.success) {
+        localStorage.setItem(`${idUsuario}email_confirmado`, data.email_confirmado);
         if (!paginaHomeCarregada) localStorage.setItem('ultima_data_verificacao', hoje);
         animarAtualizacaoEnergia(data);
         atualizarBadgesBonus(data.bonus_energia);

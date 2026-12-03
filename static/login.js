@@ -460,7 +460,6 @@ document.addEventListener('DOMContentLoaded', function () {
           localStorage.setItem("id_usuario", data.id_usuario);
           localStorage.setItem("perguntas_restantes", JSON.stringify(data.perguntas_restantes || 0));
           localStorage.setItem("nome_usuario", data.nome_usuario || '');
-          localStorage.setItem("email_confirmado", data.email_confirmado);
 
           if (data.opcoes_usuario) localStorage.setItem('opcoes_usuario', JSON.stringify(data.opcoes_usuario));
           localStorage.setItem(`${data.id_usuario}modal_inicial_exibido`, data.modal_inicial_exibido);

@@ -2354,7 +2354,7 @@ def recarregar_energia_home():
 
         # 1. PEGA AS INFORMAÇÕES NECESSÁRIAS NO BANCO
         cur.execute("""
-            SELECT perguntas_restantes, ultima_sessao, data_registro
+            SELECT perguntas_restantes, ultima_sessao, data_registro, email_confirmado
             FROM usuarios_registrados WHERE id_usuario = %s
         """, (id_usuario,))
         usuario = cur.fetchone()
@@ -2391,12 +2391,13 @@ def recarregar_energia_home():
         ]
 
         conn.commit()
-
+        
         resposta = {
             'success': True,
             'perguntas_restantes': nova_energia,
             'energia_ganha': nova_energia - energia_antiga,
-            'bonus_energia': bonus_energia
+            'bonus_energia': bonus_energia,
+            'email_confirmado': usuario['email_confirmado']
         }
         return jsonify(resposta)
     except Exception as erro:
