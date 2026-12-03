@@ -1,4 +1,4 @@
-import { coresDificuldade, dificuldadesOrdenadas, deveEncerrarQuiz, idsReservados, obterDificuldadesDisponiveis, obterInfoRankingAtual, fetchAutenticado, registrarInteracaoAnuncio, simbolosRankings, idsVisitantesReservados, CATALOGO_CONQUISTAS, MEDALHAS_TIER, maxPontuacaoTotal} from "./utils.js"
+import { coresDificuldade, dificuldadesOrdenadas, deveEncerrarQuiz, idsReservados, obterDificuldadesDisponiveis, obterInfoRankingAtual, fetchAutenticado, registrarInteracaoAnuncio, simbolosRankings, idsVisitantesReservados, CATALOGO_CONQUISTAS, MEDALHAS_TIER, maxPontuacaoTotal, maxPontuacaoTema} from "./utils.js"
 import { playSound, playKeySound } from "./sound.js"
 
 const id_visitante = localStorage.getItem("id_visitante");
@@ -199,12 +199,10 @@ if (localStorage.getItem("perguntas_respondidas")) {
 let inicio_pergunta;  // horário inicial da pergunta
 let pergunta_selecionada;
 let regras_jogador; // Nome de variável alterado
-let ranking_visual_anterior;
 let estrelas_iniciais;
 let comentario_inicial;
 let aprovacao_nota_inicial = null;
 let alternativaSelecionada; // guarda a letra selecionada (A, B, C, D)
-let info_ultimo_ranking = regras_pontuacao.at(-1) ?? null;
 const letrasAlternativas = ['A', 'B', 'C', 'D'];
 let autoChute = false;
 
@@ -279,194 +277,191 @@ function registrar_15_perguntas_respondidas_google() {
   }
 }
 
-function alterarPontuacaoUsuario(pontuacao_atual, pontuacao_alvo) {
-  const incrementoTotal = pontuacao_alvo - pontuacao_atual;
-  const intervaloMin = 20;
-  let ultimaExecucao = 0;
+const controladorAnimacaoPontuacao = (() => {
+  let animacaoId = null;
+  let alvoAtual = null;
+  const duracaoAnimacaoMs = 2000;
 
-  // Zera o incremento para não renderizar o da pergunta anterior
-  document.querySelectorAll('[data-ui="pontuacao"]').forEach(el => {
-    el.setAttribute("data-inc", '');
-  });
+  // Largada mais controlada e desaceleração suave até o fim
+  function suavizarSaida(t) {
+    return 1 - Math.pow(1 - t, 2); // easeOutQuad (ou troque por Math.sin((t * Math.PI) / 2) para easeOutSine)
+  }
 
-  function passo(timestamp) {
-    if (!aguardando_proxima) { // interrompe o fluxo caso o usuário chame a próxima pergunta antes de a animação terminar
-      pontuacao_atual = pontuacao_alvo;
-      document.querySelectorAll('[data-ui="pontuacao"]').forEach(el => {
+  function obterRegraPorPontuacao(valorPontuacao) {
+    let idx = regras_pontuacao.findIndex(
+      r => valorPontuacao >= r.pontos_minimos && valorPontuacao <= r.pontos_maximos
+    );
+    if (idx === -1) {
+      idx = valorPontuacao < regras_pontuacao[0].pontos_minimos ? 0 : regras_pontuacao.length - 1;
+    }
+    return {
+      regraAtual: regras_pontuacao[idx],
+      regraAnterior: idx > 0 ? regras_pontuacao[idx - 1] : null,
+      regraProxima: idx < regras_pontuacao.length - 1 ? regras_pontuacao[idx + 1] : null
+    };
+  }
+
+  function aplicarEstadoVisual(valorTextoPontuacao, valorBarraPontuacao, incremento, ocultarIncremento) {
+    // 1. Atualiza o texto da pontuação (pode ser fixo na entrada ou animado na resposta)
+    document.querySelectorAll('[data-ui="pontuacao"]').forEach(el => {
+      el.textContent = valorTextoPontuacao;
+
+      if (ocultarIncremento || incremento === 0) {
         el.classList.remove("show-inc");
         el.classList.add("hide-inc");
-        el.textContent = pontuacao_alvo
-      });
-      return;
-    }// AQUI É QUE ESTÁ O ERRO, NÃO DEIXA NA PONTUAÇÃO ALVO MESMO COM ISTO QUE COLOQUEI
-
-    if (!ultimaExecucao) ultimaExecucao = timestamp;
-    const delta = timestamp - ultimaExecucao;
-    
-    if (delta > intervaloMin) {
-      let diferenca = pontuacao_alvo - pontuacao_atual;
-      if (diferenca === 0) return;
-
-      let passoValor = Math.max(1, Math.floor(Math.abs(diferenca) * 0.04));
-      pontuacao_atual += passoValor * Math.sign(diferenca);
-
-      if (
-        (incrementoTotal > 0 && pontuacao_atual > pontuacao_alvo) ||
-        (incrementoTotal < 0 && pontuacao_atual < pontuacao_alvo)
-      ) {
-        pontuacao_atual = pontuacao_alvo;
+      } else {
+        el.setAttribute("data-inc", incremento > 0 ? `+${incremento}` : `${incremento}`);
+        el.setAttribute("data-inc-type", incremento > 0 ? "pos" : "neg");
+        el.classList.remove("hide-inc");
+        el.classList.add("show-inc");
       }
-
-      renderizarPontuacaoAtual(pontuacao_atual, incrementoTotal);
-      ultimaExecucao = timestamp;
-    }
-
-    window.requestAnimationFrame(passo);
-  }
-
-  window.requestAnimationFrame(passo);
-}
- 
-function renderizarPontuacaoAtual(pontuacaoAtual, incremento=0) {
-  document.querySelectorAll('[data-ui="pontuacao"]').forEach(el => {
-    el.textContent = pontuacaoAtual;
-    
-    if (incremento !== 0) {
-      el.setAttribute("data-inc", incremento > 0 ? `+${incremento}` : `${incremento}`);
-      el.setAttribute("data-inc-type", incremento > 0 ? "pos" : "neg");
-      el.classList.remove("hide-inc");
-      el.classList.add("show-inc");
-    };
-  });
-}
-
-function ativarBotoes() {
-  btn_enviar.disabled = false;
-}
-
-function atualizarRankingVisual() {
-  // Declara as variáveis que serão úteis (ranking e pontos já estão atualizados aqui após cáculo dos pontos ganhos ou perdidos)
-  const info_ranking_atual = obterInfoRankingAtual(tema_atual, MODO_VISITANTE);
-  rankings_jogador[tema_atual] = info_ranking_atual.ranking;
-
-  const pontuacao = pontuacoes_jogador[tema_atual] || 0;
-  let ranking_anterior;
-  let ranking_proximo;
-  let progressoFinal = 100;
-  let intervalo;
-
-  function animarBarraAte(valorFinal) {
-    return new Promise(resolve => {
-      const onEnd = (e) => {
-        if (e.propertyName === "width") {
-          barra.removeEventListener("transitionend", onEnd);
-          resolve();
-        }
-      };
-
-      barra.addEventListener("transitionend", onEnd);
-
-      requestAnimationFrame(() => {
-        barra.style.transition = "width 1.1s linear"
-        barra.style.width = valorFinal + "%";
-      });
     });
-  }
-  // POSSÍVEL SIMPLIFICAÇÃO NO TRECHO ABAIXO
-  async function animarBarra(tipoAnimacao, progressoFinal) {
-    // Animação da barra na subida de ranking
-    if (tipoAnimacao === "Subida de ranking") {
-      await animarBarraAte(100);
-      atualizarTextosRanking();
-      barra.style.transition = "width linear 0s";
-      barra.style.width = "0%";
-      forcarReflow(barra);
-    }
-    // Animação da barra na descida de ranking
-    else if (tipoAnimacao === 'Descida de ranking') {
-      await animarBarraAte(0);
-      atualizarTextosRanking();
-      barra.style.transition = "width linear 0s";
-      barra.style.width = "100%";
-      forcarReflow(barra);
-    }
-    // Animação da barra ao mante o ranking
-    else {
-      atualizarTextosRanking();
-    }
 
-    // Requisita a segunda parte da animação, após alteração do ranking
-    await animarBarraAte(progressoFinal);
-  }
-  function atualizarTextosRanking() {
-    // Carrega emoji e texto do ranking atual
-    renderizarRanking(info_ranking_atual.ranking)
-    // Carrega os emojis dos rankings anterior e próximo
-    const emojiRankingAnterior = ranking_anterior ? simbolosRankings[ranking_anterior.ranking] : "";
-    const emojiProximoRanking = ranking_proximo ? simbolosRankings[ranking_proximo.ranking] : "";
-    // Modifica o texto de rankings anterior e próximo
-    lblRankingAnterior.textContent = ranking_anterior ? `${emojiRankingAnterior} ${ranking_anterior.ranking}` : "";
-    lblProximoRanking.textContent = ranking_proximo ? `${emojiProximoRanking} ${ranking_proximo.ranking}` : "";
-  }
-  function forcarReflow(elemento) {
-    elemento.offsetWidth; // Força o browser a aplicar o estado atual
-  }
-  function renderizarRanking(textoRankingAtual) {
-    const emojiRankingAtual = simbolosRankings[textoRankingAtual] ?? "";
+    // 2. Descobre a faixa de ranking correspondente ao valor da barra neste frame
+    const { regraAtual, regraAnterior, regraProxima } = obterRegraPorPontuacao(valorBarraPontuacao);
+
+    // 3. Atualiza ranking atual, anterior e próximo
+    rankings_jogador[tema_atual] = regraAtual.ranking;
+
+    const emojiAtual = simbolosRankings[regraAtual.ranking] ?? "";
     document.querySelectorAll('[data-ui="ranking"]').forEach(el => {
-      el.textContent = `${emojiRankingAtual} ${textoRankingAtual}`
+      el.textContent = `${emojiAtual} ${regraAtual.ranking}`;
     });
+
+    lblRankingAnterior.textContent = regraAnterior
+      ? `${simbolosRankings[regraAnterior.ranking] ?? ""} ${regraAnterior.ranking}`
+      : "";
+    lblProximoRanking.textContent = regraProxima
+      ? `${simbolosRankings[regraProxima.ranking] ?? ""} ${regraProxima.ranking}`
+      : "";
+
+    // 4. Ajusta a largura exata da barra de progresso
+    const intervalo = regraProxima
+      ? regraProxima.pontos_minimos - regraAtual.pontos_minimos
+      : regraAtual.pontos_maximos - regraAtual.pontos_minimos;
+
+    const percentual = intervalo > 0
+      ? Math.min(100, Math.max(0, ((valorBarraPontuacao - regraAtual.pontos_minimos) / intervalo) * 100))
+      : 100;
+
+    barra.style.width = percentual + "%";
   }
 
-  // Identifica o ranking anterior alcançado pelo usuário
-  for (let i = 0; i < regras_pontuacao.length; i++) {
-    if (regras_pontuacao[i].ranking === info_ranking_atual.ranking) {
-      // Se não for o primeiro da lista, pega o anterior
-      if (i > 0) {
-        ranking_anterior = regras_pontuacao[i - 1];
+  // Usado na abertura da tela: texto já nasce no valor real, mas a barra enche de 0% até a posição atual
+  function animarApenasBarra(pontuacaoReal, duracaoMs = duracaoAnimacaoMs) {
+    if (animacaoId !== null) {
+      cancelAnimationFrame(animacaoId);
+      animacaoId = null;
+    }
+
+    const pontuacaoFinal = pontuacaoReal || 0;
+    alvoAtual = pontuacaoFinal;
+
+    const { regraAtual } = obterRegraPorPontuacao(pontuacaoFinal);
+    const pontuacaoInicioBarra = regraAtual.pontos_minimos;
+
+    aplicarEstadoVisual(pontuacaoFinal, pontuacaoInicioBarra, 0, true);
+
+    if (pontuacaoFinal <= pontuacaoInicioBarra) {
+      alvoAtual = null;
+      return;
+    }
+
+    let inicio = null;
+
+    function passo(timestamp) {
+      if (inicio === null) inicio = timestamp;
+      const decorrido = timestamp - inicio;
+      const progressoTempo = Math.min(1, decorrido / duracaoMs);
+      const facilidade = suavizarSaida(progressoTempo);
+
+      const valorBarraInterpolado = pontuacaoInicioBarra + (pontuacaoFinal - pontuacaoInicioBarra) * facilidade;
+      const terminou = progressoTempo >= 1;
+
+      aplicarEstadoVisual(
+        pontuacaoFinal,
+        terminou ? pontuacaoFinal : valorBarraInterpolado,
+        0,
+        true
+      );
+
+      if (!terminou) {
+        animacaoId = requestAnimationFrame(passo);
+      } else {
+        animacaoId = null;
+        alvoAtual = null;
       }
-      break;
+    }
+
+    animacaoId = requestAnimationFrame(passo);
+  }
+
+  // Usado quando o jogador responde uma pergunta: número e barra animam juntos em sincronia
+  function animarPontuacaoERanking(pontuacaoInicial, pontuacaoAlvo, duracaoMs = duracaoAnimacaoMs) {
+    if (animacaoId !== null) {
+      cancelAnimationFrame(animacaoId);
+      animacaoId = null;
+    }
+
+    alvoAtual = pontuacaoAlvo;
+    const incrementoTotal = pontuacaoAlvo - pontuacaoInicial;
+
+    document.querySelectorAll('[data-ui="pontuacao"]').forEach(el => {
+      el.setAttribute("data-inc", "");
+    });
+
+    if (incrementoTotal === 0) {
+      aplicarEstadoVisual(pontuacaoAlvo, pontuacaoAlvo, 0, false);
+      alvoAtual = null;
+      return;
+    }
+
+    let inicio = null;
+
+    function passo(timestamp) {
+      if (!aguardando_proxima) {
+        aplicarEstadoVisual(pontuacaoAlvo, pontuacaoAlvo, 0, true);
+        animacaoId = null;
+        alvoAtual = null;
+        return;
+      }
+
+      if (inicio === null) inicio = timestamp;
+      const decorrido = timestamp - inicio;
+      const progressoTempo = Math.min(1, decorrido / duracaoMs);
+      const facilidade = suavizarSaida(progressoTempo);
+
+      const pontuacaoInterpolada = Math.round(pontuacaoInicial + incrementoTotal * facilidade);
+      const terminou = progressoTempo >= 1;
+      const valorFinalFrame = terminou ? pontuacaoAlvo : pontuacaoInterpolada;
+
+      aplicarEstadoVisual(valorFinalFrame, valorFinalFrame, incrementoTotal, false);
+
+      if (!terminou) {
+        animacaoId = requestAnimationFrame(passo);
+      } else {
+        animacaoId = null;
+        alvoAtual = null;
+      }
+    }
+
+    animacaoId = requestAnimationFrame(passo);
+  }
+
+  function finalizarImediatamente() {
+    if (animacaoId !== null) {
+      cancelAnimationFrame(animacaoId);
+      animacaoId = null;
+    }
+    if (alvoAtual !== null) {
+      aplicarEstadoVisual(alvoAtual, alvoAtual, 0, true);
+      alvoAtual = null;
     }
   }
 
-  // Identifica o próximo ranking a ser alcançado pelo usuário
-  for (let i = 0; i < regras_pontuacao.length; i++) {
-    const r = regras_pontuacao[i];
-    if (pontuacao >= r.pontos_minimos && pontuacao <= r.pontos_maximos) {
-      ranking_proximo = regras_pontuacao[i + 1];
-      break;
-    }
-  }
+  return { animarApenasBarra, animarPontuacaoERanking, finalizarImediatamente };
+})();
 
-  // Detecta mudança de ranking
-  const mudouRanking = ranking_visual_anterior && ranking_visual_anterior !== info_ranking_atual.ranking;
-
-  // Calcula progresso percentual
-  if (ranking_proximo) {
-    intervalo = ranking_proximo.pontos_minimos - info_ranking_atual.pontos_minimos;
-  }
-  else {
-    intervalo = info_ranking_atual.pontos_maximos - info_ranking_atual.pontos_minimos;
-  }
-  progressoFinal = ((pontuacao - info_ranking_atual.pontos_minimos) / intervalo) * 100;
-  progressoFinal = Math.min(100, Math.max(0, progressoFinal));
-
-  if (mudouRanking) {
-    const distanciaMin = Math.abs(pontuacao - info_ranking_atual.pontos_minimos);
-    const distanciaMax = Math.abs(info_ranking_atual.pontos_maximos - pontuacao);
-    const subiuRanking = distanciaMin < distanciaMax;
-    const desceuRanking = distanciaMax < distanciaMin;
-    if (subiuRanking) {
-      animarBarra("Subida de ranking", progressoFinal);
-    }
-    else if (desceuRanking) {
-      animarBarra("Descida de ranking", progressoFinal);
-    }
-  } 
-  else {
-    animarBarra("Ranking mantido", progressoFinal);
-  }
-}
 
 function calcularPontuacao() {
   const dificuldade = pergunta_selecionada.dificuldade;
@@ -500,14 +495,14 @@ function calcularPontuacao() {
   }
   let pontos_ganhos = pontosBase;
   // Trata casos em que a pontuação do usuário ficaria acima do máximo permitido
-  if (pontuacoes_jogador[tema_atual] + pontos_ganhos >= maxPontuacaoTotal) {
-    pontos_ganhos = info_ultimo_ranking.pontos_maximos - pontuacoes_jogador[tema_atual]
+  if (pontuacoes_jogador[tema_atual] + pontos_ganhos > maxPontuacaoTema) {
+    pontos_ganhos = maxPontuacaoTema - pontuacoes_jogador[tema_atual]
   }
   return pontos_ganhos;
 }
 
-function calcularTempoGasto() {
-    return Math.floor((Date.now() - inicio_pergunta) / 1000);  // segundos
+function calcularTempoGasto() { // Tempo gasto para responder a pergunta
+  return Math.floor((Date.now() - inicio_pergunta) / 1000);  // segundos
 }
 
 function configurarEstrelas() {
@@ -547,8 +542,6 @@ function converterNotacaoQuimica(texto) {
     .replace(/[₀-₉]/g, char => mapaSubscritos[char])
     .replace(/[⁺⁻⁰-⁹]/g, char => mapaSobrescritos[char]);
 }
-
-function desativarBotoes() {btn_enviar.disabled = true};
 
 async function enviarResposta() {
   const pontuacao_atual = pontuacoes_jogador[tema_atual];
@@ -759,7 +752,7 @@ async function enviarResposta() {
         // Atualiza a pontuação do usuário para o tema no Storage
         pontuacoes_jogador[tema_atual] = data.nova_pontuacao;
         localStorage.setItem("pontuacoes_usuario", JSON.stringify(pontuacoes_jogador));
-        alterarPontuacaoUsuario(pontuacao_atual, pontuacoes_jogador[tema_atual]);
+        controladorAnimacaoPontuacao.animarPontuacaoERanking(pontuacao_atual, pontuacoes_jogador[tema_atual]);
 
         // Atualiza as perguntas restantes do usuário no Storage
         localStorage.setItem("perguntas_restantes", data.perguntas_restantes);
@@ -792,7 +785,6 @@ async function enviarResposta() {
           }
         }
 
-        atualizarRankingVisual();
         return true;
       } 
       else {
@@ -876,11 +868,10 @@ async function enviarResposta() {
     analisarMetaConversao();
 
     // Altera a pontuação do visitante após o envio da resposta
-    alterarPontuacaoUsuario(pontuacoes_jogador[tema_atual], pontuacoes_jogador[tema_atual] + pontos_ganhos)
+    controladorAnimacaoPontuacao.animarPontuacaoERanking(pontuacoes_jogador[tema_atual], pontuacoes_jogador[tema_atual] + pontos_ganhos)
     pontuacoes_jogador[tema_atual] = pontuacoes_jogador[tema_atual] + pontos_ganhos;
 
     localStorage.setItem("pontuacoes_visitante", JSON.stringify(pontuacoes_jogador));
-    atualizarRankingVisual();
 
     // Atualiza as perguntas restantes do visitante no localStorage
     const perguntas_restantes_anterior = Number(localStorage.getItem("perguntas_restantes_visitante") ?? maxEnergiaParaVisitantes);
@@ -893,7 +884,7 @@ async function enviarResposta() {
   if (!animacao_concluida || btn_enviar.disabled) return;
   resultado.style.color = "#FFD700";
   resultado.innerHTML = 'Enviando resposta...';
-  desativarBotoes();
+  btn_enviar.disabled = true;
 
   let resposta_usuario;
   let prosseguir_com_resultado = true;
@@ -1015,7 +1006,7 @@ async function enviarResposta() {
   else {
     resultado.style.color = "red";
     resultado.innerHTML = 'Não foi possível se conectar com o servidor';
-    ativarBotoes(); // Caso dê erro, ativa botões para o usuário fazer nova tentativa
+    btn_enviar.disabled = false;
   }
 }
 
@@ -1121,7 +1112,7 @@ function mostrarEnunciado(texto, elemento) {
   });
 }
 
-async function mostrarPergunta(chamarAtualizarAnuncios=false) {
+async function mostrarPergunta() {
   // Remove widgets anteriores
   avisoBonus.style.display = 'none';
   alternativaSelecionada = null;
@@ -1138,11 +1129,9 @@ async function mostrarPergunta(chamarAtualizarAnuncios=false) {
     e.classList.remove("dourada");
   });
 
-  ranking_visual_anterior = obterInfoRankingAtual(tema_atual, MODO_VISITANTE).ranking; // Útil para identificar mudança de ranking depois quando vai fazer animação na barra de progresso
-
   animacao_concluida = false;
   botoes_enviar_div.style.display = "none";
-  desativarBotoes();
+  btn_enviar.disabled = true;
 
   function escolherProximaDificuldade() {
     let disponiveis = obterDificuldadesDisponiveis(tema_atual, MODO_VISITANTE);
@@ -1327,6 +1316,7 @@ async function mostrarPergunta(chamarAtualizarAnuncios=false) {
 }
 
 async function proximaPergunta() {
+  controladorAnimacaoPontuacao.finalizarImediatamente();
   registrarFeedback();
 
   function resetarAlternativas() {
@@ -1505,10 +1495,6 @@ function selecionarAlternativa(btn) {
   }
 }
 
-async function definirRankingAnterior() {
-  ranking_visual_anterior = await obterInfoRankingAtual(tema_atual, MODO_VISITANTE).ranking;
-}
-
 document.addEventListener("DOMContentLoaded", async () => {
   
   // Seleciona todos os links de anúncio
@@ -1593,9 +1579,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   // Chama as funções que são necessárias na inicialização
-  renderizarPontuacaoAtual(pontuacoes_jogador[tema_atual]);
-  definirRankingAnterior(); // útil para quando for animar barra de progresso
-  atualizarRankingVisual();
-  await mostrarPergunta(true);
+  controladorAnimacaoPontuacao.animarApenasBarra(pontuacoes_jogador[tema_atual]);
+  await mostrarPergunta();
   configurarEstrelas();
 })
