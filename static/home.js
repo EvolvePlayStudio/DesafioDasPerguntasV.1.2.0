@@ -10,9 +10,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.location.href = "/login";
   }
 
-  //redirecionarParaLogin('Site em manutenção, voltaremos dentro de alguns instantes');
-  //return;
-
   // Exige ir para o login caso a versão do app tenha sido modificada
   function validateAppVersionHome() { // Depois pode ir para o utils
     /*
