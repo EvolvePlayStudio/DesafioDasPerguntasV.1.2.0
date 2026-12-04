@@ -31,7 +31,7 @@ app.secret_key = os.getenv("SECRET_KEY")
 invite_token = os.getenv("TOKEN_CONVITE")
 
 # Algumas variáveis abaixo podem ir para o utils.py futuramente
-SITE_EM_MANUTENCAO = True
+SITE_EM_MANUTENCAO = False
 # O 2 primeiros ids de visitante são de desktop e o segundo é de mobile
 ids_visitante_admin = ['e6631e27-9b9c-4f13-a336-a3353b1bd1fe', 'e65a4824-cafe-4449-8ff5-b995b32f9d61', 'd103db0e-cd5d-4743-a67c-2cdf0f282892']
 
@@ -1921,7 +1921,6 @@ def listar_perguntas():
                 LEFT JOIN feedbacks_notas fn
                     ON fn.id_pergunta = p.id_pergunta 
                     AND fn.id_visitante = %s
-                    AND fn.versao_nota = p.versao_nota
                 WHERE p.tema = %s AND {where_filter}
                 ORDER BY p.id_pergunta ASC
                 LIMIT %s
@@ -1942,7 +1941,6 @@ def listar_perguntas():
                 LEFT JOIN feedbacks_notas fn
                     ON fn.id_pergunta = p.id_pergunta
                     AND fn.id_usuario = %s
-                    AND fn.versao_nota = p.versao_nota
                 WHERE p.tema = %s 
                 AND {where_filter}
                 AND r.id_pergunta IS NULL
@@ -1954,7 +1952,7 @@ def listar_perguntas():
             """
             # Pedimos um limit maior (ex: 80 ou 100) para o Python ter margem de escolha para montar a sessão ideal de 30
             params = (id_usuario, id_usuario, id_usuario, tema, limit)
-        else: # Modo revisão
+        else: # Modo revisão para usuários
             sql = f"""
                 SELECT {select_clause}, p.grupo
                 FROM perguntas_objetivas p
@@ -1967,7 +1965,6 @@ def listar_perguntas():
                 LEFT JOIN feedbacks_notas fn
                     ON fn.id_pergunta = p.id_pergunta
                     AND fn.id_usuario = %s
-                    AND fn.versao_nota = p.versao_nota
                 WHERE p.tema = %s 
                     AND {where_filter}
                     AND r.id_pergunta IS NOT NULL
@@ -2660,6 +2657,7 @@ def termos_uso():
 @app.route("/api/favoritos", methods=["POST"])
 def salvar_favoritos():
     data = request.get_json(force=True) or {}
+    id_usuario = session['id_usuario']
 
     tema = data.get("tema_atual")
     # Filtra valores None, vazios ou inválidos antes de mapear para int
@@ -2672,12 +2670,13 @@ def salvar_favoritos():
     if not tema:
         return jsonify({"success": False, "msg": "Tema inválido"}), 400
 
+    if not id_usuario:
+        return jsonify({"success": False, "msg": "Usuário não autenticado"}), 401
+
     conn = cur = None
     try:
         conn = get_db_connection()
         cur = conn.cursor()
-
-        id_usuario = session['id_usuario']
 
         # Remover apenas os IDs explicitamente enviados
         if remover:

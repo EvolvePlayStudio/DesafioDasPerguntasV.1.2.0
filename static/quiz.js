@@ -642,6 +642,7 @@ async function enviarResposta() {
 
     // Carrega a aprovação de nota anterior enviada pelo usuário
     aprovacao_nota_inicial = pergunta_selecionada.aprovacao_nota;
+    console.log(`Nota era: `, pergunta_selecionada.aprovacao_nota)
     botaoLikeNota.classList.remove("ativo");
     botaoDislikeNota.classList.remove("ativo");
     if (aprovacao_nota_inicial === true) {

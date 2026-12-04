@@ -424,13 +424,15 @@ async function salvarFavoritos() {
   const adicionar = idsVisiveis.filter(id => favoritos_selecionados.has(id));
   const remover   = idsVisiveis.filter(id => !favoritos_selecionados.has(id));  favoritosAlterados = 0;
 
-  try {
-    await fetchAutenticado("/api/favoritos", {
-      method: "POST",
-      body: { tema_atual, adicionar, remover }
-    });
+  if (!MODO_VISITANTE) {
+    try {
+      await fetchAutenticado("/api/favoritos", {
+        method: "POST",
+        body: { tema_atual, adicionar, remover }
+      });
+    }
+    catch (err) {console.error("Erro ao salvar favoritos", err)};
   }
-  catch (err) {console.error("Erro ao salvar favoritos", err)};
 }
 
 function identificarMudancaCheck (checkbox) {
