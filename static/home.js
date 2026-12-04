@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   redirecionarParaLogin('Site em manutenção, voltaremos dentro de alguns instantes');
+  if (isAdmin) console.log('Site em manuntenção');
   return;
 
   // Exige ir para o login caso a versão do app tenha sido modificada
