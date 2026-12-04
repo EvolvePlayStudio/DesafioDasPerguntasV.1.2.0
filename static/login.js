@@ -4,7 +4,8 @@ import { playSound, playKeySound } from './sound.js';
 
 const APP_VERSION_LOGIN = '1.8.9';
 const mensagensAbaLogin = ['Sessão expirada', 
-'Sua sessão expirou devido a uma atualização recente do sistema'];
+'Sua sessão expirou devido a uma atualização recente do sistema',
+'Site em manutenção, voltaremos dentro de alguns instantes']; // Para casos em que a mensagem veio de outra tela
 
 // Função para registrar conversão da Microsoft para conta cadastrada
 function dispararConversaoMicrosoft() {

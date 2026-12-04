@@ -294,7 +294,7 @@ export async function fetchAutenticado(url, options = {}) {
 
   // 🚧 Site em manutenção
   if (response.status === 503) {
-    localStorage.setItem("auth_message", "Site em manutenção");
+    localStorage.setItem("auth_message", "Site em manutenção, voltaremos dentro de alguns instantes");
     window.location.href = "/login";
     return response;
   }

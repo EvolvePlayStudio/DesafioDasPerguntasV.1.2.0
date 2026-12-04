@@ -1,4 +1,4 @@
-import { deveEncerrarQuiz, obterPerguntasDisponiveis, exibirMensagem, obterInfoRankingAtual, pontuacaoTemaPadraoVisitantes, registrarLog, registrarInteracaoAnuncio, sincronizarPontuacoesVisitante, slugify, temas_disponiveis, tratarMensagemErro } from "./utils.js";
+import { deveEncerrarQuiz, obterPerguntasDisponiveis, exibirMensagem, obterInfoRankingAtual, pontuacaoTemaPadraoVisitantes, registrarLog, registrarInteracaoAnuncio, sincronizarPontuacoesVisitante, slugify, temas_disponiveis, tratarMensagemErro, fetchAutenticado } from "./utils.js";
 import { playSound } from "./sound.js";
 
 const maxEnergiaParaVisitantes = 30;
@@ -9,6 +9,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (mensagemLogin) localStorage.setItem("auth_message", mensagemLogin);
     window.location.href = "/login";
   }
+
+  redirecionarParaLogin('Site em manutenção, voltaremos dentro de alguns instantes');
+  return;
 
   // Exige ir para o login caso a versão do app tenha sido modificada
   function validateAppVersionHome() { // Depois pode ir para o utils
@@ -41,7 +44,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   localStorage.setItem('limite_energia', maxEnergiaUsuarios);
   const idsUsuariosIsentos = ['291', '439'] // Usuários que não recebem convite para compra de energia
   const isAdmin = window.ADS_CONFIG.isAdmin;
-  const controleLogs = {};
   const cotasVisitante = {'Fácil': 1, 'Médio': 3, 'Difícil': 3, 'Extremo': 0}; // 4. Cotas máximas permitidas para visitantes
   const mensagem            = document.getElementById("mensagem");
 
@@ -926,7 +928,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       localStorage.setItem('ultima_data_verificacao', hoje);
     }
 
-    fetch('/api/recarregar_energia_usuario', {
+    fetchAutenticado('/api/recarregar_energia_usuario', {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' }
     })
@@ -934,7 +936,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (response.status === 401) {
         redirecionarParaLogin("Sessão expirada");
         return null;
-      }
+      } // ATENÇÃO: Talvez não precise disto mais usando agora o fetchAutenticado
       return response.json();
     })
     .then(data => {

@@ -727,18 +727,18 @@ async function enviarResposta() {
     }, 500);
   }
 
-  async function registrarResposta(resposta_usuario, pontos_ganhos, tempo_gasto, id_pergunta, versao_pergunta) {
+  async function registrarResposta(resposta_usuario, pontos_ganhos, tempo_gasto) {
     try {
       const response = await fetch('/registrar_resposta', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          resposta_usuario: resposta_usuario,
-          acertou: acertou,
-          pontos_ganhos: pontos_ganhos,
-          tempo_gasto: tempo_gasto,
-          id_pergunta: id_pergunta,
-          versao_pergunta: versao_pergunta,
+          resposta_usuario,
+          acertou,
+          pontos_ganhos,
+          tempo_gasto,
+          id_pergunta: pergunta_selecionada.id_pergunta,
+          versao_pergunta: pergunta_selecionada.versao_pergunta,
           tema: tema_atual,
           pontos_usuario: pontuacao_atual,
           dificuldade: pergunta_selecionada.dificuldade,
@@ -845,10 +845,10 @@ async function enviarResposta() {
         tema: tema_atual,
         id_pergunta: pergunta_selecionada.id_pergunta,
         resposta_enviada: resposta_usuario,
-        acertou: acertou,
-        tempo_gasto: tempo_gasto,
+        acertou,
+        tempo_gasto,
         versao_pergunta: pergunta_selecionada.versao_pergunta,
-        pontos_ganhos: pontos_ganhos,
+        pontos_ganhos,
         pontos_usuario: pontuacao_atual,
         dificuldade: pergunta_selecionada.dificuldade,
         auto_chute: autoChute
@@ -940,15 +940,11 @@ async function enviarResposta() {
 
   // Registra a resposta enviada no SQL
   if (modo_jogo === 'desafio' && !MODO_VISITANTE) {
-    const id_pergunta = pergunta_selecionada.id_pergunta;
-    const versao_pergunta = pergunta_selecionada.versao_pergunta;
 
     prosseguir_com_resultado = await registrarResposta(
       resposta_usuario,
       pontos_ganhos,
-      tempo_gasto,
-      id_pergunta,
-      versao_pergunta
+      tempo_gasto
     );
   }
   
@@ -1439,6 +1435,7 @@ async function registrarFeedback() {
         tema: tema_atual,
         enunciado: pergunta_selecionada.enunciado,
         versao_pergunta: pergunta_selecionada.versao_pergunta,
+        versao_nota: pergunta_selecionada.versao_nota,
         aprovacao_nota: aprovacao_nota_atual,
         estrelas: estrelasAtuaisSelecionadas,
         comentario: comentario_atual,

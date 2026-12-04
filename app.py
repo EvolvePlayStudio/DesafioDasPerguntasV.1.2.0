@@ -31,7 +31,7 @@ app.secret_key = os.getenv("SECRET_KEY")
 invite_token = os.getenv("TOKEN_CONVITE")
 
 # Algumas variáveis abaixo podem ir para o utils.py futuramente
-SITE_EM_MANUTENCAO = False
+SITE_EM_MANUTENCAO = True
 # O 2 primeiros ids de visitante são de desktop e o segundo é de mobile
 ids_visitante_admin = ['e6631e27-9b9c-4f13-a336-a3353b1bd1fe', 'e65a4824-cafe-4449-8ff5-b995b32f9d61', 'd103db0e-cd5d-4743-a67c-2cdf0f282892']
 
@@ -1060,102 +1060,97 @@ def entrar_visitante():
     
 @app.route("/enviar_feedback", methods=["POST"])
 def enviar_feedback():
-    data = request.get_json()
+    data = request.get_json() or {}
     id_pergunta = data.get("id_pergunta")
     tema = (data.get("tema") or "").lower().capitalize()
     estrelas = data.get("estrelas")
     if estrelas not in (1, 2, 3, 4, 5): estrelas = None
     versao_pergunta = data.get("versao_pergunta")
+    versao_nota = data.get('versao_nota')
     comentario = data.get("comentario")
     dificuldade = (data.get("dificuldade") or "").lower().capitalize()
     aprovacao_nota = data.get("aprovacao_nota")
     bonus_por_avaliacao = data.get("bonus_por_avaliacao", False)
     acertou = data.get("acertou")
+
     id_usuario = session.get("id_usuario")
     id_visitante = session.get("id_visitante")
     modo_visitante = session.get("visitante")
 
     if modo_visitante:
-        if not all([data.get("id_pergunta"), data.get("versao_pergunta"), id_visitante]):
+        if not all([id_pergunta, versao_pergunta, id_visitante]):
             return jsonify({"erro": "Dados incompletos como visitante"}), 400
     else:
-        if not all([data.get("id_pergunta"), data.get("tema"), data.get("versao_pergunta"), id_usuario]):
+        if not all([id_pergunta, tema, dificuldade, versao_pergunta, id_usuario]):
             return jsonify({"erro": "Dados incompletos como usuário cadastrado"}), 400
+        
+    conn = cur = id_feedback = perguntas_restantes = None
     try:
         conn = get_db_connection()
         cur = conn.cursor()
+        
+        col_ator = "id_visitante" if modo_visitante else "id_usuario"
+        val_ator = id_visitante if modo_visitante else id_usuario
+
         # Feedbacks de estrelas
-        id_feedback = None
-        if data['atualizar_feedback_estrelas']:
-            if modo_visitante:
-                cur.execute("""
-                    INSERT INTO feedbacks (id_pergunta, tema, estrelas, versao_pergunta, id_visitante, modo_visitante, comentario, dificuldade, recebeu_bonus, acertou)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (id_pergunta, versao_pergunta, id_visitante)
-                    DO UPDATE SET estrelas = EXCLUDED.estrelas, versao_pergunta = EXCLUDED.versao_pergunta, modo_visitante = EXCLUDED.modo_visitante,
-                    comentario = EXCLUDED.comentario, recebeu_bonus = EXCLUDED.recebeu_bonus, acertou = null,
-                    ultima_atualizacao = date_trunc('second', date_trunc('second', CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo'))
-                    RETURNING id_feedback;
-                """, (id_pergunta, tema, estrelas, versao_pergunta, id_visitante, modo_visitante, comentario, dificuldade, bonus_por_avaliacao, acertou))
-                id_feedback = cur.fetchone()[0]
-            else:
-                cur.execute("""
-                    INSERT INTO feedbacks (id_pergunta, tema, estrelas, versao_pergunta, id_usuario, modo_visitante, comentario, dificuldade, recebeu_bonus, acertou)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (id_pergunta, versao_pergunta, id_usuario)
-                    DO UPDATE SET estrelas = EXCLUDED.estrelas, versao_pergunta = EXCLUDED.versao_pergunta, modo_visitante = EXCLUDED.modo_visitante,
-                    comentario = EXCLUDED.comentario, recebeu_bonus = EXCLUDED.recebeu_bonus, acertou = null,
-                    ultima_atualizacao = date_trunc('second', date_trunc('second', CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo'))
-                    RETURNING id_feedback;
-                """, (id_pergunta, tema, estrelas, versao_pergunta, id_usuario, modo_visitante, comentario, dificuldade, bonus_por_avaliacao, acertou))
-                id_feedback = cur.fetchone()[0]
+        if data.get("atualizar_feedback_estrelas"):
+            cur.execute(f"""
+                INSERT INTO feedbacks (
+                    id_pergunta, tema, estrelas, versao_pergunta, versao_nota,
+                    {col_ator}, modo_visitante, comentario, dificuldade, recebeu_bonus, acertou
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (id_pergunta, {col_ator})
+                DO UPDATE SET
+                    estrelas = EXCLUDED.estrelas,
+                    versao_pergunta = EXCLUDED.versao_pergunta,
+                    versao_nota = EXCLUDED.versao_nota,
+                    modo_visitante = EXCLUDED.modo_visitante,
+                    comentario = EXCLUDED.comentario,
+                    recebeu_bonus = EXCLUDED.recebeu_bonus,
+                    dificuldade = EXCLUDED.dificuldade,
+                    acertou = NULL,
+                    ultima_atualizacao = date_trunc('second', CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo')
+                RETURNING id_feedback;
+            """, (
+                id_pergunta, tema, estrelas, versao_pergunta, versao_nota,
+                val_ator, modo_visitante, comentario, dificuldade, bonus_por_avaliacao, acertou
+            ))
+            id_feedback = cur.fetchone()[0]
+
+            if not modo_visitante:
                 # Incrementa a energia do usuário no banco caso tenha recebido bônus por avaliação
                 if bonus_por_avaliacao:
                     cur.execute("""
-                        UPDATE usuarios_registrados 
-                        SET perguntas_restantes = perguntas_restantes + 1 
+                        UPDATE usuarios_registrados
+                        SET perguntas_restantes = perguntas_restantes + 1
                         WHERE id_usuario = %s
                         RETURNING perguntas_restantes;
                     """, (id_usuario,))
-                    
-                    res_energia = cur.fetchone()
-                    if res_energia: perguntas_restantes = res_energia[0]
-                else:
-                    # Se não ganhou bônus nesta, apenas buscamos o valor atual para retornar certinho
-                    cur.execute("SELECT perguntas_restantes FROM usuarios_registrados WHERE id_usuario = %s", (id_usuario,))
-                    res_energia = cur.fetchone()
-                    if res_energia: perguntas_restantes = res_energia[0]
-        # Feedback para a nota da pergunta
-        if data["atualizar_feedback_nota"]:
-            if modo_visitante:
-                cur.execute("""
-                    INSERT INTO feedbacks_notas (id_pergunta, id_visitante, versao, positivo)
-                    VALUES (%s, %s, %s, %s)
-                    ON CONFLICT (id_pergunta, id_visitante, versao)
-                    DO UPDATE SET positivo = EXCLUDED.positivo,
-                                    versao = EXCLUDED.versao,
-                                    ultima_atualizacao = date_trunc('second', CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo');
-                """, (id_pergunta, id_visitante, versao_pergunta, aprovacao_nota))
-            else:
-                cur.execute("""
-                    INSERT INTO feedbacks_notas (id_pergunta, id_usuario,
-                                                    versao, positivo)
-                    VALUES (%s, %s, %s, %s)
-                    ON CONFLICT (id_pergunta, id_usuario, versao)
-                    DO UPDATE SET positivo = EXCLUDED.positivo,
-                                    versao = EXCLUDED.versao,
-                                    ultima_atualizacao = date_trunc('second', CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo');
-                """, (id_pergunta, id_usuario, versao_pergunta, aprovacao_nota))
+                else: # Se não ganhou bônus nesta, apenas buscamos o valor atual para retorno
+                    cur.execute("""
+                        SELECT perguntas_restantes
+                        FROM usuarios_registrados
+                        WHERE id_usuario = %s;
+                    """, (id_usuario,))
+
+                res_energia = cur.fetchone()
+                if res_energia: perguntas_restantes = res_energia[0] 
+            
+        # Feedbacks de notas
+        if data.get("atualizar_feedback_nota"):
+            cur.execute(f"""
+                INSERT INTO feedbacks_notas (id_pergunta, {col_ator}, versao_nota, positivo)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (id_pergunta, {col_ator})
+                DO UPDATE SET positivo = EXCLUDED.positivo,
+                              versao_nota = EXCLUDED.versao_nota,
+                              ultima_atualizacao = date_trunc('second', CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo');
+            """, (id_pergunta, val_ator, versao_nota, aprovacao_nota))
         
         ids_novas_conquistas = []
         if not modo_visitante and id_usuario and data.get("atualizar_feedback_estrelas") and estrelas is not None:
-            calcular_estado_conquistas(
-                cur,
-                id_usuario,
-                None,
-                ids_novas_conquistas=ids_novas_conquistas,
-                escopo="feedback",
-            )
+            calcular_estado_conquistas(cur, id_usuario, None, ids_novas_conquistas=ids_novas_conquistas, escopo="feedback")
         
         conn.commit()
 
@@ -1175,17 +1170,12 @@ def enviar_feedback():
             except Exception:
                 app.logger.warning("Falha ao enviar email de feedback da pergunta", exc_info=True)
 
-        # Monta a resposta dependendo se é visitante ou usuário cadastrado
-        resposta_json = {
-            "sucesso": True,
-            "ids_novas_conquistas": ids_novas_conquistas,
-        }
-
-        if not modo_visitante and id_usuario:
-            resposta_json["perguntas_restantes"] = perguntas_restantes # Caso tenha ganhado bônus de energia pelo envio de feeback
+        # Monta a resposta já incluindo a nova energia do usuário caso tenha recebido bônus
+        resposta_json = {"sucesso": True, "ids_novas_conquistas": ids_novas_conquistas}
+        if not modo_visitante and id_usuario and perguntas_restantes is not None:
+            resposta_json["perguntas_restantes"] = perguntas_restantes 
 
         return jsonify(resposta_json)
-
     except Exception as e:
         if conn: conn.rollback()
         app.logger.exception("Erro ao salvar feedback da pergunta")
@@ -1927,66 +1917,64 @@ def listar_perguntas():
                 LEFT JOIN feedbacks f
                     ON f.id_pergunta = p.id_pergunta
                     AND f.id_visitante = %s
-                    AND f.versao_pergunta = p.versao
+                    AND f.versao_pergunta = p.versao_pergunta
                 LEFT JOIN feedbacks_notas fn
                     ON fn.id_pergunta = p.id_pergunta 
                     AND fn.id_visitante = %s
-                    AND (p.versao - floor(p.versao)) = (fn.versao - floor(fn.versao))
+                    AND fn.versao_nota = p.versao_nota
                 WHERE p.tema = %s AND {where_filter}
                 ORDER BY p.id_pergunta ASC
                 LIMIT %s
             """
             params = (id_visitante, id_visitante, tema, limit)
-        else: # Usuário com conta registrada
-            if modo == 'desafio':
-                # Busca um pool estendido de perguntas não respondidas, 
-                # priorizando estritamente os menores grupos (1, 2, 3...) e jogando os sem grupo (NULL) para o final
-                sql = f"""
-                    SELECT {select_clause}, p.grupo, p.dificuldade
-                    FROM perguntas_objetivas p
-                    LEFT JOIN respostas_usuarios r
-                        ON p.id_pergunta = r.id_pergunta AND r.id_usuario = %s
-                    LEFT JOIN feedbacks f
-                        ON f.id_pergunta = p.id_pergunta
-                        AND f.id_usuario = %s
-                        AND f.versao_pergunta = p.versao
-                    LEFT JOIN feedbacks_notas fn
-                        ON fn.id_pergunta = p.id_pergunta
-                        AND fn.id_usuario = %s
-                        AND (p.versao - floor(p.versao)) = (fn.versao - floor(fn.versao))
-                    WHERE p.tema = %s 
+        elif modo == 'desafio': # Usuário registrado
+            # Busca um pool estendido de perguntas não respondidas, 
+            # priorizando estritamente os menores grupos (1, 2, 3...) e jogando os sem grupo (NULL) para o final
+            sql = f"""
+                SELECT {select_clause}, p.grupo, p.dificuldade
+                FROM perguntas_objetivas p
+                LEFT JOIN respostas_usuarios r
+                    ON p.id_pergunta = r.id_pergunta AND r.id_usuario = %s
+                LEFT JOIN feedbacks f
+                    ON f.id_pergunta = p.id_pergunta
+                    AND f.id_usuario = %s
+                    AND f.versao_pergunta = p.versao_pergunta
+                LEFT JOIN feedbacks_notas fn
+                    ON fn.id_pergunta = p.id_pergunta
+                    AND fn.id_usuario = %s
+                    AND fn.versao_nota = p.versao_nota
+                WHERE p.tema = %s 
+                AND {where_filter}
+                AND r.id_pergunta IS NULL
+                ORDER BY 
+                    CASE WHEN p.grupo IS NULL THEN 1 ELSE 0 END ASC, 
+                    p.grupo ASC, 
+                    p.id_pergunta ASC
+                LIMIT %s
+            """
+            # Pedimos um limit maior (ex: 80 ou 100) para o Python ter margem de escolha para montar a sessão ideal de 30
+            params = (id_usuario, id_usuario, id_usuario, tema, limit)
+        else: # Modo revisão
+            sql = f"""
+                SELECT {select_clause}, p.grupo
+                FROM perguntas_objetivas p
+                JOIN respostas_usuarios r
+                    ON p.id_pergunta = r.id_pergunta AND r.id_usuario = %s
+                LEFT JOIN feedbacks f
+                    ON f.id_pergunta = p.id_pergunta
+                    AND f.id_usuario = %s
+                    AND f.versao_pergunta = p.versao_pergunta
+                LEFT JOIN feedbacks_notas fn
+                    ON fn.id_pergunta = p.id_pergunta
+                    AND fn.id_usuario = %s
+                    AND fn.versao_nota = p.versao_nota
+                WHERE p.tema = %s 
                     AND {where_filter}
-                    AND r.id_pergunta IS NULL
-                    ORDER BY 
-                        CASE WHEN p.grupo IS NULL THEN 1 ELSE 0 END ASC, 
-                        p.grupo ASC, 
-                        p.id_pergunta ASC
-                    LIMIT %s
-                """
-                # Pedimos um limit maior (ex: 80 ou 100) para o Python ter margem de escolha para montar a sessão ideal de 30
-                params = (id_usuario, id_usuario, id_usuario, tema, limit)
-            else:
-                # MODO REVISÃO: Traz todas as perguntas já respondidas pelo usuário
-                sql = f"""
-                    SELECT {select_clause}, p.grupo
-                    FROM perguntas_objetivas p
-                    JOIN respostas_usuarios r
-                        ON p.id_pergunta = r.id_pergunta AND r.id_usuario = %s
-                    LEFT JOIN feedbacks f
-                        ON f.id_pergunta = p.id_pergunta
-                        AND f.id_usuario = %s
-                        AND f.versao_pergunta = p.versao
-                    LEFT JOIN feedbacks_notas fn
-                        ON fn.id_pergunta = p.id_pergunta
-                        AND fn.id_usuario = %s
-                        AND (p.versao - floor(p.versao)) = (fn.versao - floor(fn.versao))
-                    WHERE p.tema = %s 
-                      AND {where_filter}
-                      AND r.id_pergunta IS NOT NULL
-                    ORDER BY p.grupo ASC NULLS LAST, p.id_pergunta ASC
-                    LIMIT %s
-                """
-                params = (id_usuario, id_usuario, id_usuario, tema, limit)
+                    AND r.id_pergunta IS NOT NULL
+                ORDER BY p.grupo ASC NULLS LAST, p.id_pergunta ASC
+                LIMIT %s
+            """
+            params = (id_usuario, id_usuario, id_usuario, tema, limit)
 
         # Extrai as perguntas e prepara dicionário agrupando por dificuldade
         cur.execute(sql, params)
@@ -2011,7 +1999,8 @@ def listar_perguntas():
                 'alternativa_d': row['alternativa_d'],
                 'nota': row['nota'],
                 'dificuldade': dificuldade,
-                'versao_pergunta': row['versao'],
+                'versao_pergunta': row['versao_pergunta'],
+                'versao_nota': row['versao_nota'],
                 'estrelas': row['estrelas'],
                 'comentario': row['comentario'],
                 'aprovacao_nota': row['aprovacao_nota'],
@@ -2342,7 +2331,10 @@ def atualizar_energia_usuario(cur, id_usuario, energia_atual, u_sessao, data_reg
     return nova_energia
 
 @app.route('/api/recarregar_energia_usuario', methods=['GET'])
-def recarregar_energia_home():   
+def recarregar_energia_home():
+    if SITE_EM_MANUTENCAO:
+        return jsonify(success=False, message="Site em manuntenção"), 503
+
     id_usuario = session.get('id_usuario')
     if not id_usuario or session.get('visitante'):
         return jsonify(success=False, message="Sessão expirada", erro="ID de usuário não encontrado"), 401
@@ -2954,7 +2946,9 @@ def registrar():
                 for id_pergunta, tema, resposta_enviada, versao_pergunta, acertou, tempo_gasto, pontos_ganhos, pontos_usuario, auto_chute, dificuldade in respostas:
                     cur.execute("""
                         INSERT INTO respostas_usuarios (
-                            id_usuario, id_pergunta, tema, resposta_usuario, versao_pergunta, acertou, tempo_gasto, pontos_ganhos, pontos_usuario, data_resposta, dados_migrados, auto_chute, dificuldade
+                            id_usuario, id_pergunta, tema, resposta_usuario, versao_pergunta,
+                            acertou, tempo_gasto, pontos_ganhos, pontos_usuario, data_resposta,
+                            dados_migrados, auto_chute, dificuldade
                         )
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         ON CONFLICT (id_usuario, id_pergunta) DO NOTHING
@@ -2963,17 +2957,16 @@ def registrar():
 
                     inserido = cur.fetchone()
 
-                    # TRECHO DE CÓDIGO ADICIONADO
-                    #===================================
+                    # Atualiza as estatísticas de acertos que são exibidas na tela de quiz
                     if inserido and not id_visitante in ids_visitante_admin:
                         cur.execute("""
                             UPDATE perguntas_objetivas
-                            SET 
+                            SET
                                 total_respostas = total_respostas + 1,
                                 total_acertos = total_acertos + CASE WHEN %s = TRUE THEN 1 ELSE 0 END
-                            WHERE id_pergunta = %s AND versao = %s
+                            WHERE id_pergunta = %s
+                            AND TRUNC(versao_pergunta) = TRUNC(%s::numeric)
                         """, (acertou, id_pergunta, versao_pergunta))
-                        #===================================
 
                 app.logger.info(f"{len(respostas)} respostas migradas do visitante {id_visitante}")
 
@@ -3113,6 +3106,7 @@ def registrar_resposta_usuario():
         conn = get_db_connection()
         with conn.cursor() as cur:
             # Registra a resposta do usuário
+            # Em /registrar_resposta (respostas_usuarios)
             cur.execute("""
                 INSERT INTO respostas_usuarios (
                     id_usuario, id_pergunta, versao_pergunta, resposta_usuario, acertou, pontos_ganhos, tempo_gasto, pontos_usuario, tema, dados_migrados, dificuldade, auto_chute
@@ -3129,7 +3123,7 @@ def registrar_resposta_usuario():
                 dados["pontos_usuario"],
                 dados["tema"],
                 False,
-                dados["dificuldade"].lower().capitalize(),
+                (dados.get("dificuldade") or "Difícil").lower().capitalize(),
                 dados["auto_chute"]
             ))
 
@@ -3137,10 +3131,11 @@ def registrar_resposta_usuario():
             if id_usuario not in privileged_ids:
                 cur.execute("""
                     UPDATE perguntas_objetivas
-                    SET 
+                    SET
                         total_respostas = total_respostas + 1,
                         total_acertos = total_acertos + CASE WHEN %s = TRUE THEN 1 ELSE 0 END
-                    WHERE id_pergunta = %s AND versao = %s
+                    WHERE id_pergunta = %s
+                      AND TRUNC(versao_pergunta) = TRUNC(%s::numeric)
                 """, (
                     dados["acertou"],
                     dados["id_pergunta"],
