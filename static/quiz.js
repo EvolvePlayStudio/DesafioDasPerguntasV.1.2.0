@@ -5,7 +5,7 @@ const id_visitante = localStorage.getItem("id_visitante");
 const idUsuario = Number(localStorage.getItem("id_usuario") ?? "0");
 const isAdmin = idsReservados.includes(idUsuario) || idsVisitantesReservados.includes(id_visitante);
 
-function registrarLog(textoLog) { // Dupllicada em home, pode ir para utils no futuro
+function registrarLog(textoLog) { // Duplicada em home, pode ir para utils no futuro
   fetch('/api/registrar-acesso', {
     method: 'POST',
     keepalive: true,
@@ -642,7 +642,6 @@ async function enviarResposta() {
 
     // Carrega a aprovação de nota anterior enviada pelo usuário
     aprovacao_nota_inicial = pergunta_selecionada.aprovacao_nota;
-    console.log(`Nota era: `, pergunta_selecionada.aprovacao_nota)
     botaoLikeNota.classList.remove("ativo");
     botaoDislikeNota.classList.remove("ativo");
     if (aprovacao_nota_inicial === true) {
