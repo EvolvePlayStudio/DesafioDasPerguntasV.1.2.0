@@ -59,7 +59,7 @@ def enviar_email_recuperacao(destinatario, assunto, conteudo):
         server.login(remetente, senha)
         server.send_message(msg)
 
-def enviar_email_feedback_pergunta(id_feedback, id_pergunta, tema, enunciado, comentario, estrelas, dificuldade, modo_visitante):
+def enviar_email_feedback_pergunta(id_feedback, id_pergunta, nome_usuario, tema, enunciado, comentario, estrelas, dificuldade, modo_visitante):
     assunto = "Desafio das Perguntas - Comentário em Pergunta"
     
     link_lido = (
@@ -68,12 +68,12 @@ def enviar_email_feedback_pergunta(id_feedback, id_pergunta, tema, enunciado, co
     )
 
     corpo = f"""
-        ID da pergunta: {id_pergunta}
+        Nome: {nome_usuario}
         Tema: {tema}
+        ID da pergunta: {id_pergunta}
         Enunciado: {enunciado}
         Dificuldade: {dificuldade}
         Estrelas: {estrelas if estrelas is not None else '—'}
-        Modo visitante: {'Sim' if modo_visitante else 'Não'}
 
         Comentário:
         {comentario}
@@ -86,7 +86,7 @@ def enviar_email_feedback_pergunta(id_feedback, id_pergunta, tema, enunciado, co
     if not enviado:
         logger.warning("Falha ao enviar email de feedback para pergunta (não crítico)")
 
-def enviar_email_feedback_site(id_feedback, tema, comentario, pontuacao_saldo, modo_visitante
+def enviar_email_feedback_site(id_feedback, nome_usuario, tema, comentario, pontuacao_saldo, modo_visitante
 ):
     assunto = "Desafio das Perguntas - Comentário Sobre o Site"
 
@@ -96,10 +96,9 @@ def enviar_email_feedback_site(id_feedback, tema, comentario, pontuacao_saldo, m
     )
 
     corpo = f"""
+        Nome: {nome_usuario}
         Tema: {tema}
         Pontos ganhos no quiz: {pontuacao_saldo}
-        Modo visitante: {'Sim' if modo_visitante else 'Não'}
-
         Comentário:
         {comentario}
 

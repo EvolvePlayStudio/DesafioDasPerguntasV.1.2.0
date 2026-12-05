@@ -1068,14 +1068,19 @@ def enviar_feedback():
     versao_pergunta = data.get("versao_pergunta")
     versao_nota = data.get('versao_nota')
     comentario = data.get("comentario")
+    marcar_como_lido = False if comentario else True
+    print(f'Comentário: {comentario}')
+    print(f'Marcar como lido: {marcar_como_lido}')
     dificuldade = (data.get("dificuldade") or "").lower().capitalize()
     aprovacao_nota = data.get("aprovacao_nota")
     bonus_por_avaliacao = data.get("bonus_por_avaliacao", False)
     acertou = data.get("acertou")
+    nome_usuario = data.get('nome_usuario') or 'Desconhecido'
 
     id_usuario = session.get("id_usuario")
     id_visitante = session.get("id_visitante")
     modo_visitante = session.get("visitante")
+    is_admin = id_usuario in privileged_ids or id_visitante in ids_visitante_admin
 
     if modo_visitante:
         if not all([id_pergunta, versao_pergunta, id_visitante]):
@@ -1097,9 +1102,9 @@ def enviar_feedback():
             cur.execute(f"""
                 INSERT INTO feedbacks (
                     id_pergunta, tema, estrelas, versao_pergunta, versao_nota,
-                    {col_ator}, modo_visitante, comentario, dificuldade, recebeu_bonus, acertou
+                    {col_ator}, modo_visitante, comentario, dificuldade, recebeu_bonus, acertou, lido
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (id_pergunta, {col_ator})
                 DO UPDATE SET
                     estrelas = EXCLUDED.estrelas,
@@ -1110,11 +1115,12 @@ def enviar_feedback():
                     recebeu_bonus = EXCLUDED.recebeu_bonus,
                     dificuldade = EXCLUDED.dificuldade,
                     acertou = NULL,
-                    ultima_atualizacao = date_trunc('second', CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo')
+                    ultima_atualizacao = date_trunc('second', CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo'),
+                    lido = %s
                 RETURNING id_feedback;
             """, (
-                id_pergunta, tema, estrelas, versao_pergunta, versao_nota,
-                val_ator, modo_visitante, comentario, dificuldade, bonus_por_avaliacao, acertou
+                id_pergunta, tema, estrelas, versao_pergunta, versao_nota, val_ator, modo_visitante,
+                comentario, dificuldade, bonus_por_avaliacao, acertou, marcar_como_lido, marcar_como_lido
             ))
             id_feedback = cur.fetchone()[0]
 
@@ -1155,11 +1161,13 @@ def enviar_feedback():
         conn.commit()
 
         # Notifica por e-mail o feedback enviado caso tenha comentário
-        if comentario:
+        if comentario and not is_admin:
             try:
+                nome_usuario_form = f'({id_usuario}) {nome_usuario}' if not modo_visitante else 'Visitante' 
                 enviar_email_feedback_pergunta(
                     id_feedback=id_feedback,
                     id_pergunta=id_pergunta,
+                    nome_usuario=nome_usuario_form,
                     tema = tema,
                     enunciado=data.get("enunciado"),
                     comentario=comentario,
@@ -1196,6 +1204,7 @@ def enviar_feedback_comentario():
     tema = data.get("tema")
     feedback_id = data.get("feedback_id")
     pontuacao_saldo = data.get("pontuacao_saldo")
+    nome_usuario = data.get('nome_usuario')
 
     if modo_visitante is None:
         return jsonify({"erro": "modo_visitante é obrigatório"}), 400
@@ -1205,9 +1214,10 @@ def enviar_feedback_comentario():
 
     if not tema:
         return jsonify({"erro": "Tema é obrigatório"}), 400
-
+    
     id_usuario = session.get("id_usuario") if not modo_visitante else None
     id_visitante = session.get("id_visitante") if modo_visitante else None
+    is_admin = id_usuario in privileged_ids or id_visitante in ids_visitante_admin
 
     try:
         with get_db_connection() as conn:
@@ -1243,20 +1253,18 @@ def enviar_feedback_comentario():
                         """
                         UPDATE feedbacks_comentarios
                         SET comentario = %s,
-                            pontuacao_saldo = %s
+                            pontuacao_saldo = %s,
+                            lido = %s,
+                            ultima_atualizacao = date_trunc('second', CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo')
                         WHERE id_feedback = %s
                         RETURNING id_feedback;
                         """,
-                        (comentario, pontuacao_saldo, feedback_id)
+                        (comentario, pontuacao_saldo, False, feedback_id)
                     )
 
                     conn.commit()
 
-                    return jsonify({
-                        "sucesso": True,
-                        "id_feedback": feedback_id,
-                        "editado": True
-                    }), 200
+                    return jsonify({"sucesso": True, "id_feedback": feedback_id, "editado": True}), 200
 
                 # =====================================
                 # INSERT (novo feedback)
@@ -1284,24 +1292,27 @@ def enviar_feedback_comentario():
                     )
                 )
 
-                novo_id = cur.fetchone()["id_feedback"]
+                feedback_id = cur.fetchone()["id_feedback"]
                 conn.commit()
 
                 # Envia o feedback feito para o e-mail do admin
-                try:
-                    enviar_email_feedback_site(
-                        id_feedback=feedback_id,
-                        tema=tema,
-                        comentario=comentario,
-                        pontuacao_saldo=pontuacao_saldo,
-                        modo_visitante=modo_visitante
-                    )
-                except Exception:
-                    app.logger.warning("Falha ao enviar email de feedback do site",exc_info=True)
+                if not is_admin:
+                    try:
+                        nome_usuario_form = f'({id_usuario}) {nome_usuario}'
+                        enviar_email_feedback_site(
+                            id_feedback=feedback_id,
+                            nome_usuario=nome_usuario_form,
+                            tema=tema,
+                            comentario=comentario,
+                            pontuacao_saldo=pontuacao_saldo,
+                            modo_visitante=modo_visitante
+                        )
+                    except Exception:
+                        app.logger.warning("Falha ao enviar email de feedback do site",exc_info=True)
 
                 return jsonify({
                     "sucesso": True,
-                    "id_feedback": novo_id,
+                    "id_feedback": feedback_id,
                     "editado": False
                 }), 201
 
@@ -3332,7 +3343,7 @@ def marcar_feedback_lido():
                 cur.execute(f"""
                     UPDATE {tabela}
                     SET lido = TRUE
-                    WHERE id_feedback = %s
+                    WHERE id_feedback = %s AND ultima_atualizacao = criado_em
                 """, (id_feedback,))
                 conn.commit()
 

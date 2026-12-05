@@ -1428,6 +1428,7 @@ async function registrarFeedback() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        nome_usuario: localStorage.getItem('nome_usuario'),
         acertou: acertou,
         atualizar_feedback_nota: mudouAprovacaoNota,
         atualizar_feedback_estrelas: mudouEstrelas || mudouComentario,

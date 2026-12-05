@@ -410,6 +410,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btnEnviar.disabled = true;
 
     const payload = {
+        nome_usuario: localStorage.getItem('nome_usuario'),
         id_visitante: localStorage.getItem("id_visitante"),
         tema: tema_atual,
         pontuacao_saldo: valor_saldo,
