@@ -196,7 +196,6 @@ let perguntas_respondidas = [];
 if (localStorage.getItem("perguntas_respondidas")) {
   perguntas_respondidas = JSON.parse(localStorage.getItem("perguntas_respondidas"));
 }
-let inicio_pergunta;  // horário inicial da pergunta
 let pergunta_selecionada;
 let regras_jogador; // Nome de variável alterado
 let estrelas_iniciais;
@@ -220,6 +219,48 @@ const PAUSA_ANTES_DA_A              = 500;
 const GAP_ENTRE_ALTERNATIVAS        = 380;
 const VELOCIDADE_LETRA_ENUNCIADO    = 21;
 const VELOCIDADE_LETRA_ALTERNATIVAS = 16; // quanto menor, mais rápido
+
+// Variáveis e funções para contagem de tempo gasto para responder a pergunta
+let inicio_pergunta = null;
+let tempo_pausado_acumulado = 0;
+let inicio_pausa = null;
+
+// Pausa a contagem se o usuário trocar de aba ou bloquear a tela do celular
+document.addEventListener("visibilitychange", () => {
+  if (inicio_pergunta === null) return;
+
+  if (document.hidden) {
+    inicio_pausa = performance.now();
+  } else if (inicio_pausa !== null) {
+    tempo_pausado_acumulado += performance.now() - inicio_pausa;
+    inicio_pausa = null;
+  }
+});
+
+function iniciarCronometroPergunta() {
+  inicio_pergunta = performance.now();
+  tempo_pausado_acumulado = 0;
+  inicio_pausa = document.hidden ? inicio_pergunta : null;
+}
+
+function calcularTempoGasto() {
+  if (inicio_pergunta === null) return 0;
+
+  let pausaAtual = 0;
+  if (inicio_pausa !== null) {
+    pausaAtual = performance.now() - inicio_pausa;
+  }
+
+  const decorridoMs = performance.now() - inicio_pergunta - tempo_pausado_acumulado - pausaAtual;
+  const segundos = Math.max(0, Math.floor(decorridoMs / 1000));
+
+  // Reseta para impedir que a próxima pergunta herde este valor
+  inicio_pergunta = null;
+  tempo_pausado_acumulado = 0;
+  inicio_pausa = null;
+
+  return segundos;
+}
 
 // Seleciona os botões
 botaoLikeNota.addEventListener("click", () => {
@@ -499,10 +540,6 @@ function calcularPontuacao() {
     pontos_ganhos = maxPontuacaoTema - pontuacoes_jogador[tema_atual]
   }
   return pontos_ganhos;
-}
-
-function calcularTempoGasto() { // Tempo gasto para responder a pergunta
-  return Math.floor((Date.now() - inicio_pergunta) / 1000);  // segundos
 }
 
 function configurarEstrelas() {
@@ -1080,7 +1117,7 @@ async function mostrarAlternativas() {
 
   // 3) Finalização
   animacao_concluida = true;
-  inicio_pergunta = Date.now();
+  iniciarCronometroPergunta();
 
   botoes_enviar_div.style.display = "flex";
   btn_enviar.style.display = "inline-flex";
