@@ -58,7 +58,6 @@
     /* Container mestre do topo: Grid estrito de 3 colunas para desktop */
     .topo-layout-wrapper {
       display: grid;
-      /*grid-template-columns: 0.9fr 1.2fr 0.9fr;*/
       align-items: center;
       gap: 0.8rem;
       background-color: var(--cor-fundo-escuro);
@@ -84,13 +83,6 @@
       width: 100%;
       height: 100%;
       text-decoration: none;
-      /*
-      Sugestões de cores
-      background-color: #fff;
-      background-color: #b6af9f;
-      background-color: #867d67;
-      background-color: #a19984;*/
-
       background-color: #fff;  
       overflow: hidden;
     }
@@ -328,7 +320,9 @@
       display: flex;
       flex-direction: column;
       overflow-y: auto;
+      overflow-x: hidden;
       scrollbar-width: thin;
+      column-gap: 1.5rem;
     }
     .cards-scroll-wrapper::-webkit-scrollbar {
       width: 6px;
@@ -352,14 +346,20 @@
       padding-bottom: 1.6rem;
     }
     .card {
+      /*
       width: 200px;
-      height: 168px;
+      height: 168px;*/
       display: flex;
       flex-direction: column;
       border-radius: 0.75rem;
       overflow: hidden;
       cursor: pointer;
       position: relative;
+    }
+    .img-card-tema {
+      width: 100%;
+      height: (0.74 * 200)px;
+      border-radius: 0.75rem;
     }
     .card-wrapper {
       display: flex;
@@ -371,7 +371,7 @@
     .card-estoque {
       display: none;
       cursor: help;
-      margin-top: 6px; /* Espacinho de respiro entre o card e os números */
+      margin-top: 6px;
       font-size: 0.85rem;
       font-weight: bold;
       font-family: monospace;
@@ -381,20 +381,11 @@
     }
     .card img {
       margin-top: -0.21rem;
-      width: 100%;
-      height: (0.71 * 200)px;
       object-fit: contain;
       flex-shrink: 0;
     }
     .card:hover {
       transform: scale(1.03);
-    }
-    .card span {
-      text-align: center;
-      font-weight: bold;
-      padding: 0.3rem 0;
-      background-color: var(--cor-fundo-claro);
-      font-size: var(--fs-base);
     }
     .hidden {
       display: none;
@@ -479,7 +470,6 @@
       z-index: 20;
       box-shadow: 0 2px 4px rgba(0,0,0,0.3);
     }
-
     /* Classe que o JavaScript ativa para mostrar o selo */
     .bonus-badge.ativo {
       display: block !important;
@@ -552,16 +542,15 @@
       }
     }
     @media (max-width: 1000px) {
-      .card {
-        width: 185px;
-        height: 155px;
-      }
       nav {
         display: flex;
         gap: 1.3rem;
       }
     }
     @media (max-width: 900px) {
+      .img-card-tema, .card-wrapper {
+        width: 185px;
+      }
       .header-desktop {
         display: none;
       }
@@ -574,6 +563,9 @@
       }
     }
     @media (max-width: 750px) {
+      .img-card-tema, .card-wrapper {
+        width: 165px;
+      }
       .logo-container {
         max-width: 33%;
       }
@@ -581,12 +573,21 @@
         max-width: 100%;
         max-height: 100%;
       }
+      
+    }
+    @media (max-width: 680px) { 
+      .img-card-tema, .card-wrapper {
+        width: 195px;
+      }
       .cards-container {
         grid-template-columns: repeat(2, 1fr);
         column-gap: 0.5rem;
       }
     }
     @media (max-width: 550px) {
+      .img-card-tema, .card-wrapper {
+        width: 175px;
+      }
       nav {
         gap: 0.35rem;
       }
@@ -655,9 +656,8 @@
       }
     }
     @media (max-width: 460px) {
-      .card {
-        width: 162px;
-        height: 136px;
+      .img-card-tema, .card-wrapper {
+        width: 150px;
       }
       .avatar {
         width: 32px;
@@ -677,14 +677,16 @@
       }
     }
     @media (max-width: 400px) {
+      .img-card-tema, .card-wrapper {
+        width: 140px;
+      }
       .user-name, .perguntas-count {
         font-size: var(--fs-aux-max);
       }
     }
     @media (max-width: 340px) {
-      .card {
-        width: 119px;
-        height: 102px;
+      .img-card-tema, .card-wrapper {
+        width: 130px;
       }
       nav {
         gap: 0.06rem;
@@ -805,7 +807,7 @@
             const totalCardsHeight = numRows * cardHeight;
             const freeSpace = availableHeight - totalCardsHeight;
 
-            const minGap = cardHeight * 0.45;
+            const minGap = cardHeight * 0.25; // Mínimo de espaço vertical entre os cards de temas
             const maxGap = cardHeight * 1.1;
 
             const calculatedGap = freeSpace / (numRows - 1);
@@ -889,168 +891,157 @@
           <div class="card" data-tema="Artes">
             <!-- Selo de Bônus (inicialmente oculto ou renderizado via JS se houver bônus) -->
             <div class="bonus-badge" data-tema-badge="Artes"></div>
-            <img src="{{ url_for('static', filename='img/Artes.jpg') }}" alt="Artes">
-            <span>Artes</span>
-          </div>
-          <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
-            <span class="estoque-facil" style="color: lime;">-</span> /
-            <span class="estoque-medio" style="color: yellow;">-</span> /
-            <span class="estoque-dificil" style="color: red;">-</span> /
-            <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            <img class="img-card-tema" src="{{ url_for('static', filename='img/Artes.jpg') }}" alt="Artes">
+            <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
+              <span class="estoque-facil" style="color: lime;">-</span> /
+              <span class="estoque-medio" style="color: yellow;">-</span> /
+              <span class="estoque-dificil" style="color: red;">-</span> /
+              <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            </div>
           </div>
         </div>
         <!-- Astronomia -->
         <div class="card-wrapper">
           <div class="card" data-tema="Astronomia">
             <div class="bonus-badge" data-tema-badge="Astronomia"></div>
-            <img src="{{ url_for('static', filename='img/Astronomia.jpg') }}" alt="Astronomia">
-            <span>Astronomia</span>
-          </div>
-          <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
-            <span class="estoque-facil" style="color: lime;">-</span> /
-            <span class="estoque-medio" style="color: yellow;">-</span> /
-            <span class="estoque-dificil" style="color: red;">-</span> /
-            <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            <img class="img-card-tema" src="{{ url_for('static', filename='img/Astronomia.jpg') }}" alt="Astronomia">
+            <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
+              <span class="estoque-facil" style="color: lime;">-</span> /
+              <span class="estoque-medio" style="color: yellow;">-</span> /
+              <span class="estoque-dificil" style="color: red;">-</span> /
+              <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            </div>
           </div>
         </div>
         <!-- Biologia-->
         <div class="card-wrapper">
           <div class="card" data-tema="Biologia">
             <div class="bonus-badge" data-tema-badge="Biologia"></div>
-            <img src="{{ url_for('static', filename='img/Biologia.jpeg') }}" alt="Biologia">
-            <span>Biologia</span>
-          </div>
-          <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
-            <span class="estoque-facil" style="color: lime;">-</span> /
-            <span class="estoque-medio" style="color: yellow;">-</span> /
-            <span class="estoque-dificil" style="color: red;">-</span> /
-            <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            <img class="img-card-tema" src="{{ url_for('static', filename='img/Biologia.jpg') }}" alt="Biologia">
+            <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
+              <span class="estoque-facil" style="color: lime;">-</span> /
+              <span class="estoque-medio" style="color: yellow;">-</span> /
+              <span class="estoque-dificil" style="color: red;">-</span> /
+              <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            </div>
           </div>
         </div>
         <!-- Esportes -->
         <div class="card-wrapper">
           <div class="card" data-tema="Esportes">
             <div class="bonus-badge" data-tema-badge="Esportes"></div>
-            <img src="{{ url_for('static', filename='img/Esportes.jpeg') }}" alt="Esportes">
-            <span>Esportes</span>
-          </div>
-          <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
-            <span class="estoque-facil" style="color: lime;">-</span> /
-            <span class="estoque-medio" style="color: yellow;">-</span> /
-            <span class="estoque-dificil" style="color: red;">-</span> /
-            <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            <img class="img-card-tema" src="{{ url_for('static', filename='img/Esportes.jpg') }}" alt="Esportes">
+            <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
+              <span class="estoque-facil" style="color: lime;">-</span> /
+              <span class="estoque-medio" style="color: yellow;">-</span> /
+              <span class="estoque-dificil" style="color: red;">-</span> /
+              <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            </div>
           </div>
         </div>
         <!-- Filosofia -->
         <div class="card-wrapper">
           <div class="card" data-tema="Filosofia">
             <div class="bonus-badge" data-tema-badge="Filosofia"></div>
-            <img src="{{ url_for('static', filename='img/Filosofia.jpeg') }}" alt="Filosofia">
-            <span>Filosofia</span>
-          </div>
-          <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
-            <span class="estoque-facil" style="color: lime;">-</span> /
-            <span class="estoque-medio" style="color: yellow;">-</span> /
-            <span class="estoque-dificil" style="color: red;">-</span> /
-            <span class="estoque-extremo" style="color: #3e16d1;">-</span>
-          </div>
+            <img class="img-card-tema" src="{{ url_for('static', filename='img/Filosofia.jpg') }}" alt="Filosofia">
+            <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
+              <span class="estoque-facil" style="color: lime;">-</span> /
+              <span class="estoque-medio" style="color: yellow;">-</span> /
+              <span class="estoque-dificil" style="color: red;">-</span> /
+              <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            </div>
+          </div>            
         </div>
         <!-- Física -->
         <div class="card-wrapper">
           <div class="card" data-tema="Física">
             <div class="bonus-badge" data-tema-badge="Física"></div>
-            <img src="{{ url_for('static', filename='img/Fisica.jpeg') }}" alt="Física">
-            <span>Física</span>
-          </div>
-          <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
-            <span class="estoque-facil" style="color: lime;">-</span> /
-            <span class="estoque-medio" style="color: yellow;">-</span> /
-            <span class="estoque-dificil" style="color: red;">-</span> /
-            <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            <img class="img-card-tema" src="{{ url_for('static', filename='img/Fisica.jpg') }}" alt="Física">
+            <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
+              <span class="estoque-facil" style="color: lime;">-</span> /
+              <span class="estoque-medio" style="color: yellow;">-</span> /
+              <span class="estoque-dificil" style="color: red;">-</span> /
+              <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            </div>
           </div>
         </div>
         <!-- Geografia -->
         <div class="card-wrapper">
           <div class="card" data-tema="Geografia">
             <div class="bonus-badge" data-tema-badge="Geografia"></div>
-            <img src="{{ url_for('static', filename='img/Geografia.jpeg') }}" alt="Geografia">
-            <span>Geografia</span>
-          </div>
-          <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
-            <span class="estoque-facil" style="color: lime;">-</span> /
-            <span class="estoque-medio" style="color: yellow;">-</span> /
-            <span class="estoque-dificil" style="color: red;">-</span> /
-            <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            <img class="img-card-tema" src="{{ url_for('static', filename='img/Geografia.jpg') }}" alt="Geografia">
+            <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
+              <span class="estoque-facil" style="color: lime;">-</span> /
+              <span class="estoque-medio" style="color: yellow;">-</span> /
+              <span class="estoque-dificil" style="color: red;">-</span> /
+              <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            </div>
           </div>
         </div>
         <!-- História -->
         <div class="card-wrapper">
           <div class="card" data-tema="História">
             <div class="bonus-badge" data-tema-badge="História"></div>
-            <img src="{{ url_for('static', filename='img/Historia.jpeg') }}" alt="História">
-            <span>História</span>
-          </div>
-          <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
-            <span class="estoque-facil" style="color: lime;">-</span> /
-            <span class="estoque-medio" style="color: yellow;">-</span> /
-            <span class="estoque-dificil" style="color: red;">-</span> /
-            <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            <img class="img-card-tema" src="{{ url_for('static', filename='img/Historia.jpg') }}" alt="História">
+            <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
+              <span class="estoque-facil" style="color: lime;">-</span> /
+              <span class="estoque-medio" style="color: yellow;">-</span> /
+              <span class="estoque-dificil" style="color: red;">-</span> /
+              <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            </div>
           </div>
         </div>
         <!-- Mídia -->
         <div class="card-wrapper">
           <div class="card" data-tema="Mídia">
             <div class="bonus-badge" data-tema-badge="Mídia"></div>
-            <img src="{{ url_for('static', filename='img/Midia.jpeg') }}" alt="Mídia">
-            <span>Mídia</span>
-          </div>
-          <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
-            <span class="estoque-facil" style="color: lime;">-</span> /
-            <span class="estoque-medio" style="color: yellow;">-</span> /
-            <span class="estoque-dificil" style="color: red;">-</span> /
-            <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            <img class="img-card-tema" src="{{ url_for('static', filename='img/Midia.jpg') }}" alt="Mídia">
+            <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
+              <span class="estoque-facil" style="color: lime;">-</span> /
+              <span class="estoque-medio" style="color: yellow;">-</span> /
+              <span class="estoque-dificil" style="color: red;">-</span> /
+              <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            </div>
           </div>
         </div>
         <!-- Música -->
         <div class="card-wrapper">
           <div class="card" data-tema="Música">
             <div class="bonus-badge" data-tema-badge="Música"></div>
-            <img src="{{ url_for('static', filename='img/Musica.jpeg') }}" alt="Música">
-            <span>Música</span>
-          </div>
-          <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
-            <span class="estoque-facil" style="color: lime;">-</span> /
-            <span class="estoque-medio" style="color: yellow;">-</span> /
-            <span class="estoque-dificil" style="color: red;">-</span> /
-            <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            <img class="img-card-tema" src="{{ url_for('static', filename='img/Musica.jpg') }}" alt="Música">
+            <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
+              <span class="estoque-facil" style="color: lime;">-</span> /
+              <span class="estoque-medio" style="color: yellow;">-</span> /
+              <span class="estoque-dificil" style="color: red;">-</span> /
+              <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            </div>
           </div>
         </div>
         <!-- Química -->
         <div class="card-wrapper">
           <div class="card" data-tema="Química">
             <div class="bonus-badge" data-tema-badge="Química"></div>
-            <img src="{{ url_for('static', filename='img/Quimica.jpeg') }}" alt="Química">
-            <span>Química</span>
-          </div>
-          <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
-            <span class="estoque-facil" style="color: lime;">-</span> /
-            <span class="estoque-medio" style="color: yellow;">-</span> /
-            <span class="estoque-dificil" style="color: red;">-</span> /
-            <span class="estoque-extremo" style="color: #3e16d1;">-</span>
-          </div>
+            <img class="img-card-tema" src="{{ url_for('static', filename='img/Quimica.jpg') }}" alt="Química">
+            <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
+              <span class="estoque-facil" style="color: lime;">-</span> /
+              <span class="estoque-medio" style="color: yellow;">-</span> /
+              <span class="estoque-dificil" style="color: red;">-</span> /
+              <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            </div>
+        </div>
+          
         </div>
         <!-- Variedades -->
         <div class="card-wrapper">
           <div class="card" data-tema="Variedades">
             <div class="bonus-badge" data-tema-badge="Variedades"></div>
-            <img src="{{ url_for('static', filename='img/Variedades.jpg') }}" alt="Variedades">
-            <span>Variedades</span>
-          </div>
-          <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
-            <span class="estoque-facil" style="color: lime;">-</span> /
-            <span class="estoque-medio" style="color: yellow;">-</span> /
-            <span class="estoque-dificil" style="color: red;">-</span> /
-            <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            <img class="img-card-tema" src="{{ url_for('static', filename='img/Variedades.jpg') }}" alt="Variedades">
+            <div class="card-estoque" title="Perguntas Disponíveis: Fácil / Médio / Difícil / Extremo">
+              <span class="estoque-facil" style="color: lime;">-</span> /
+              <span class="estoque-medio" style="color: yellow;">-</span> /
+              <span class="estoque-dificil" style="color: red;">-</span> /
+              <span class="estoque-extremo" style="color: #3e16d1;">-</span>
+            </div>
           </div>
         </div>        
       </div>
