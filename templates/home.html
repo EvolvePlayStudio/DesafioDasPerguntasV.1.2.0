@@ -1150,12 +1150,14 @@
 
       return window.promessaEstoques;
     }
-
+    document.querySelectorAll('.card-estoque').forEach(el => {
+      el.style.display = 'block';
+    })
     if (!MODO_VISITANTE_HTML && idUsuarioHTML) {
-      document.querySelectorAll('.card-estoque').forEach(el => {
-        el.style.display = 'block';
-      })
       window.addEventListener("load", carregarEstoques);
+    }
+    else {
+      document.querySelectorAll('.card-estoque').forEach(el => {el.style.opacity = 0;})
     }
   </script>
  
