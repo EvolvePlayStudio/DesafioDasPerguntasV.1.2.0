@@ -86,6 +86,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     idVisitante = crypto.randomUUID();
     localStorage.setItem("id_visitante", idVisitante);
   }
+  
+  fetch("/api/registrar_visitante", { // Registra o id de visitante em session no backend
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id_visitante: idVisitante })
+  }).catch(() => console.warn("Falha ao registrar modo visitante"));
 
   if (MODO_VISITANTE) {
     btnsHeader = [btn_perfil, btn_pesquisa, btn_doacoes, btn_logout];
@@ -129,12 +135,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       // Salva no localStorage convertido em string JSON
       localStorage.setItem("respondidas_visitante_por_dificuldade", JSON.stringify(dicRespondidasPorDificuldade));
     }
-
-    fetch("/api/registrar_visitante", { // Registra o id de visitante em session no backend
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id_visitante: idVisitante })
-    }).catch(() => console.warn("Falha ao registrar modo visitante"));
   }
   else {
     btnsHeader = [btn_opcoes, btn_doacoes, btn_perfil, btn_pesquisa, btn_logout];
