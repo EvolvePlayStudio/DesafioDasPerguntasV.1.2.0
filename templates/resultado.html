@@ -353,15 +353,17 @@
     }
     .interstitial-card {
       position: relative;
-      background: #ffffff;
+      background: #0d1618;
       border-radius: 16px;
       width: 100%;
       max-width: 600px;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
       display: flex;
       flex-direction: column;
       align-items: center;
       overflow: hidden;
+      backface-visibility: hidden;
+      transform: translateZ(0);
       animation: modalFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .interstitial-body {
@@ -379,7 +381,7 @@
       top: 9px;
       right: 9px;
       background: rgba(0, 0, 0, 0.65);
-      color: #fff;
+      color: #ffffff;
       border: none;
       width: 36px;
       height: 36px;
@@ -410,29 +412,38 @@
       cursor: pointer;
     }
     .interstitial-img {
+      display: block;
       width: 100%;
       height: auto;
       aspect-ratio: 1.5 / 1; /* Mantém a proporção padrão que definimos */
       object-fit: cover;
-      background: #f8f9fa;
-      cursor: pointer;
+      border-radius: 16px 16px 0 0;
+      background: #0d1618;
     }
     .interstitial-cta {
       width: 100%;
       max-width: 1300px;
-      background: #FFD814;
-      border: 1px solid #FCD200;
-      color: #111;
-      font-weight: bold;
-      padding: 0.8rem;
+      /* Gradiente dourado metálico suave no lugar do amarelo chapado */
+      background: linear-gradient(180deg, #F3D078 0%, #D9A74A 100%);
+      border: 1px solid #B8862D;
+      color: #16181A;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.9rem 1.2rem;
       text-align: center;
-      font-size: 1rem;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-      transition: background 0.2s;
+      font-size: 1.05rem;
+      /* Brilho interno sutil no topo + sombra externa elegante */
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: background 0.2s ease;
       cursor: pointer;
     }
     .interstitial-cta:hover {
-      background: #f7ca00;
+      background: linear-gradient(180deg, #F7D988 0%, #E2B356 100%);
+    }
+    .interstitial-cta:active {
+      transform: scale(0.99);
     }
 
     /* --- Ajustes para Mobile (Telas com menos de 768px de largura) --- */
@@ -444,6 +455,7 @@
       }
       .interstitial-cta {
         font-size: 0.95rem;
+        padding: 0.85rem 1rem;
       }
       .btn-fechar-interstitial {
         width: 33px;
@@ -471,7 +483,8 @@
         height: 28px; 
       }
       .interstitial-cta {
-        font-size: 0.85rem;
+        font-size: 0.88rem;
+        padding: 0.8rem 0.8rem;
       }
       .btn-fechar-interstitial {
         width: 28px;
