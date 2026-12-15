@@ -409,7 +409,6 @@
       object-fit: contain;
       z-index: 10;
       padding: 4px 8px;
-      cursor: pointer;
     }
     .interstitial-img {
       display: block;
@@ -419,15 +418,15 @@
       object-fit: cover;
       border-radius: 16px 16px 0 0;
       background: #0d1618;
-      margin: 0;
+      margin: 0; /* Evita linha separando do botão */
     }
     .interstitial-cta {
       width: 100%;
       max-width: 1300px;
       /* Gradiente dourado metálico suave no lugar do amarelo chapado */
       background: linear-gradient(180deg, #F3D078 0%, #D9A74A 100%);
-      border: none;
-      margin: 0;
+      border: none; /* Evita linha separando da imagem */
+      margin: 0; /* Evita linha separando da imagem */
       color: #16181A;
       font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       font-weight: 700;
