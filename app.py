@@ -16,9 +16,12 @@ import json
 from PIL import Image, ImageEnhance, ImageFilter
 from io import BytesIO
 import urllib.parse
+from urllib.parse import urlparse, parse_qsl, urlencode, urlunparse
 from functools import wraps
 from psycopg2.extras import RealDictCursor
 from db import *
+
+SHORT_HOSTS = {"link.amazon", "www.link.amazon", "amzn.to", "www.amzn.to", "a.co"}
 
 app = Flask(__name__, static_folder='static', template_folder='templates')
 app.logger.setLevel(logging.DEBUG)
@@ -2409,6 +2412,31 @@ def recarregar_energia_home():
         if cur: cur.close()
         if conn: conn.close()
 
+
+
+def montar_link_anuncio(link_referencia, provedor, tracking_id, link_curto=False):
+    if not link_referencia:
+        return link_referencia
+
+    link_limpo = link_referencia.strip()
+
+    # Se marcado como link curto no banco ou for de outro provedor (ex.: ML), não altera
+    if link_curto or provedor != "Amazon" or not tracking_id:
+        return link_limpo
+
+    parsed = urlparse(link_limpo)
+    host = parsed.netloc.lower()
+
+    # Camada extra de segurança caso algum link curto não esteja marcado no banco
+    if host in SHORT_HOSTS or "amazon.com" not in host:
+        return link_limpo
+
+    query_params = dict(parse_qsl(parsed.query, keep_blank_values=True))
+    query_params["tag"] = tracking_id
+
+    nova_query = urlencode(query_params)
+    return urlunparse(parsed._replace(query=nova_query))
+
 @app.route('/api/obter_anuncios')
 def obter_anuncios():
     conn = cur = None
@@ -2423,7 +2451,7 @@ def obter_anuncios():
         
         query = """
             SELECT id, nome, tema, descricao, link_asin, imagem_url, tipo_midia, provedor,
-            disponivel_visitantes, disponivel_usuarios, oferta_expira_em, prioridade, exibir_logotipo
+            disponivel_visitantes, disponivel_usuarios, oferta_expira_em, prioridade, exibir_logotipo, link_curto
             FROM anuncios
             WHERE is_ativo = TRUE
         """
@@ -2436,12 +2464,17 @@ def obter_anuncios():
         anuncios = cur.fetchall()
 
         for a in anuncios:
-            id_banco, nome, tema, desc, link_referencia, img, tipo_midia, provedor, disp_visitantes, disp_usuarios, oferta_expira_em, prioridade, exibir_logotipo = a
+            id_banco, nome, tema, desc, link_referencia, img, tipo_midia, provedor, disp_visitantes, disp_usuarios, oferta_expira_em, prioridade, exibir_logotipo, link_curto = a
             
             if provedor not in dicionario_anuncios:
                 dicionario_anuncios[provedor] = []
-            
-            link_final = f"{link_referencia}&tag={AMAZON_TRACKING_ID}" if provedor == 'Amazon' else link_referencia
+
+            link_final = montar_link_anuncio(
+                link_referencia=link_referencia,
+                provedor=provedor,
+                tracking_id=AMAZON_TRACKING_ID,
+                link_curto=bool(link_curto)
+            )
 
             dicionario_anuncios[provedor].append({
                 'id': id_banco,
@@ -2456,7 +2489,8 @@ def obter_anuncios():
                 'disponivel_usuarios': disp_usuarios,
                 'oferta_expira_em': oferta_expira_em,
                 'prioridade': prioridade,
-                'exibir_logotipo': exibir_logotipo
+                'exibir_logotipo': exibir_logotipo,
+                'link_curto': bool(link_curto)
             })
     except Exception:
         app.logger.exception("Erro ao tentar obter anúncios")
