@@ -363,7 +363,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   if (isAdmin && !MODO_VISITANTE) inserirBotaoModoTeste();
-  exibirAnuncios();
+  //exibirAnuncios();
 
   function atualizarBadgesBonus(bonusArray) {
     // Garante que temos um array válido para iterar (evita erros se vier vazio ou undefined)

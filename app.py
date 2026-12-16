@@ -2412,8 +2412,6 @@ def recarregar_energia_home():
         if cur: cur.close()
         if conn: conn.close()
 
-
-
 def montar_link_anuncio(link_referencia, provedor, tracking_id, link_curto=False):
     if not link_referencia:
         return link_referencia

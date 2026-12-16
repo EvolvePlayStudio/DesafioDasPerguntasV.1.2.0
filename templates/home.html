@@ -55,15 +55,11 @@
 
   <!-- CSS do header unificado e layout de anúncios -->
   <style>
-    /* Container mestre do topo: Grid estrito de 3 colunas para desktop */
     .topo-layout-wrapper {
-      display: grid;
-      align-items: center;
-      gap: 0.8rem;
+      display: flex;
+      width: 100%;
       background-color: var(--cor-fundo-escuro);
       box-sizing: border-box;
-      width: 100vw;
-      max-width: 100vw;
     }
     /* Blocos de anúncio nas laterais */
     .ad-banner-block {
@@ -71,12 +67,8 @@
       height: 100%;
       visibility: hidden;
     }
-    #banner-topo-esquerda {
-      grid-column: 1;
-    }
-    #banner-topo-direita {
-      grid-column: 3;
-      display: block !important;
+    #banner-topo-esquerda, #banner-topo-direita {
+      display: none;
     }
     .link-anuncio-geral {
       display: flex;
@@ -115,16 +107,16 @@
       opacity: 0 !important;
       visibility: hidden !important;
     }
-    /* Header que fica no centro com boões */
     .header-principal {
-      grid-column: 2;
       display: flex;
       flex-direction: column;
       background-color: var(--cor-fundo-escuro);
       color: white;
       width: 100%;
+      max-width: none;
       box-sizing: border-box;
-      padding: 0.7rem 0rem;
+      padding: 0.7rem 0.8rem;
+      min-height: 68px;
     }
     /* Parte superior da coluna central do header, com nome de usuário e energia restante */
     .header-up {
@@ -211,40 +203,6 @@
       align-items: center;
       gap: 0.6rem;
     }
-    /* Ajustes Responsivos (Mobile) 
-    @media (max-width: 750px) {
-      .topo-layout-wrapper {
-        grid-template-columns: 1fr;
-        justify-items: center;
-        padding: 0.6rem;
-      }
-      #banner-topo-esquerda {
-        order: 1;
-        width: 100%;
-        max-width: 100%;
-      }
-      .header-principal {
-        order: 2;
-      }
-      #banner-topo-direita {
-        order: 3;
-        display: none !important;
-      }
-      .header-up {
-        padding: 0.8rem 0.4rem;
-      }
-      .header-down {
-        padding: 0.4rem 0;
-      }
-      nav {
-        flex-wrap: wrap;
-        gap: 0.3rem;
-      }
-      nav button {
-        font-size: clamp(0.5rem, calc(0.25rem + 1.70vw), var(--fs-base-max));
-        padding: 0.5rem 0.3rem;
-      }
-    }*/
   </style>
 
   <!-- CSS do corpo -->
@@ -266,9 +224,9 @@
     main {
       visibility: hidden;
       flex: 1 1 auto;
+      min-height: 0;
       display: flex;
       flex-direction: column;
-      height: 100%;
       text-align: center;
       overflow: hidden;
     }
@@ -316,13 +274,16 @@
       display: block;
     }
     .cards-scroll-wrapper {
-      flex: 1;
+      flex: 1 1 auto; /* ou 0 1 auto, com min-height: 0 e max-height: 100% */
+      min-height: 0;
+      max-height: 100%;
       display: flex;
       flex-direction: column;
       overflow-y: auto;
       overflow-x: hidden;
       scrollbar-width: thin;
-      column-gap: 1.5rem;
+      padding-bottom: 1.1rem;
+      padding-top: 0.4rem;
     }
     .cards-scroll-wrapper::-webkit-scrollbar {
       width: 6px;
@@ -338,26 +299,23 @@
       background-color: #888;
     }
     .cards-container {
+      --row-gap-base: 40px;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       justify-items: center;
-      align-content: space-between;
-      column-gap: 1.5rem;
-      padding-bottom: 1.6rem;
+      row-gap: var(--row-gap-base);
+      padding-bottom: 0;
     }
     .card {
-      /*
-      width: 200px;
-      height: 168px;*/
       display: flex;
       flex-direction: column;
       border-radius: 0.75rem;
-      overflow: hidden;
+      overflow: visible; /* Não corta o .card-estoque na base */
       cursor: pointer;
       position: relative;
     }
     .img-card-tema {
-      width: 100%;
+      width: 105%;
       height: (0.74 * 200)px;
       border-radius: 0.75rem;
     }
@@ -478,6 +436,94 @@
 
   <!-- CSS em outros tamanhos de dispositivos (especialmente os menores) -->
   <style>
+    /* Desktop: tudo em uma única linha */
+    @media (min-width: 901px) {
+      .header-principal {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        column-gap: 1rem;
+        padding: 0.65rem 1rem;
+      }
+      /* Em vez de display: contents, deixa o .header-up ocupar a grade ou usa grid-row: 1 */
+      .header-up {
+        display: contents;
+      }
+      .user-block {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: start;
+        align-self: center;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 0;
+        padding: 0;
+      }
+      .avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .avatar img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .header-down {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: center;
+        align-self: center;
+        display: flex;
+        align-items: center;
+        width: auto;
+        margin: 0;
+        padding: 0;
+      }
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(0.5rem, 4.2vw, 6.8rem);
+      }
+      nav button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        padding: 0.4rem 0.65rem;
+      }
+      .status-block {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: end;
+        align-self: center;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 0;
+        padding: 0;
+      }
+      .status-item {
+        line-height: 1;
+        padding-right: 0;
+      }
+    }
+    /* Telas intermediárias de desktop: mais espaço para o nome, botões levemente à direita e gap menor */
+    @media (min-width: 901px) and (max-width: 1200px) {
+      .header-principal {
+        grid-template-columns: minmax(0, 1.35fr) auto minmax(0, 0.65fr);
+        column-gap: 0.75rem;
+      }
+      nav {
+        gap: clamp(0.4rem, 2.1vw, 2.2rem);
+      }
+      nav button {
+        padding: 0.4rem 0.5rem;
+      }
+    }
     @media (max-width: 1200px) {
       .header-up {
         /*padding: 0.2rem 0.5rem 0.4rem 0.6vw;*/
@@ -486,68 +532,28 @@
       .status-item {
         padding-right: 0.1vw;
       }
-      .cards-container {
-        grid-template-columns: repeat(3, 1fr);
-        column-gap: 0.5rem;
-      }
       nav {
         display: flex;
       }
-    }
-    /* Abaixo de 1150 usa 2 anúncios no topo */
-    @media (min-width: 1151px) {
-      .topo-layout-wrapper {
-        grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.2fr) minmax(320px, 0.9fr);
-      }
-      nav {
-        gap: clamp(0rem, 1.5vw, 3.8rem);
-      }
-    }
-    @media (max-width: 1150px) {
-      /* Os dois anúncios vão para o topo lado a lado, e o header vai para a linha de baixo */
-      .topo-layout-wrapper {
-        grid-template-columns: 1fr 1fr; /* Duas colunas iguais para os anúncios */
-        grid-template-rows: auto auto;    /* Duas linhas: uma para os anúncios, outra para o header */
-        gap: 0;                /* Espaçamento vertical e horizontal entre os blocos */
-        justify-items: center;
-      }
-      /* 1º: Anúncio da Esquerda fica na Linha 1, Coluna 1 */
-      #banner-topo-esquerda {
-        grid-column: 1;
-        grid-row: 1;
-        width: 100%;
-        max-width: 100%;
-        justify-self: center;
-      }
-      /* 2º: Anúncio da Direita fica na Linha 1, Coluna 2 (totalmente visível e ativo!) */
-      #banner-topo-direita {
-        grid-column: 2;
-        grid-row: 1;
-        display: flex !important; /* Garante que ele continue aparecendo */
-        width: 100%;
-        max-width: 100%;
-        justify-self: center;
-      }
-      /* 3º: O Header Central vai para a Linha 2, esticando-se por baixo das duas colunas */
-      .header-principal {
-        grid-column: 1 / span 2; /* Ocupa a largura total da linha 2 */
-        grid-row: 2;
-        width: 100%;
-      }
-      .header-up {
-        padding-left: 1vw;
-      }
-      .status-item {
-        padding-right: 2.5vw;
+      .img-card-tema, .card-wrapper {
+        width: 170px;
       }
     }
     @media (max-width: 1000px) {
+      .img-card-tema, .card-wrapper {
+        width: 160px;
+      }
       nav {
         display: flex;
         gap: 1.3rem;
       }
     }
     @media (max-width: 900px) {
+      .cards-container {
+        --row-gap-base: 32px;
+        grid-template-columns: repeat(3, 1fr);
+        column-gap: 0.5rem;
+      }
       .img-card-tema, .card-wrapper {
         width: 185px;
       }
@@ -559,7 +565,7 @@
       }
       nav {
         display: flex;
-        gap: 0.7rem;
+        gap: 3rem;
       }
     }
     @media (max-width: 750px) {
@@ -573,18 +579,18 @@
         max-width: 100%;
         max-height: 100%;
       }
-      
     }
-    @media (max-width: 680px) { 
+    @media (max-width: 660px) { 
       .img-card-tema, .card-wrapper {
-        width: 195px;
+        width: 150px;
       }
+    }
+    @media (max-width: 585px) {
       .cards-container {
+        --row-gap-base: 16px;
         grid-template-columns: repeat(2, 1fr);
         column-gap: 0.5rem;
       }
-    }
-    @media (max-width: 550px) {
       .img-card-tema, .card-wrapper {
         width: 175px;
       }
@@ -771,55 +777,106 @@
     }
   </style>
 
-  <!-- Calcula rowgap entre os cards de temas -->
   <script>
+    function estoqueEstaVisivel(wrappers) {
+      const primeiroEstoque = wrappers[0]?.querySelector('.card-estoque');
+      if (!primeiroEstoque) return false;
+
+      const estilos = getComputedStyle(primeiroEstoque);
+      const rect = primeiroEstoque.getBoundingClientRect();
+
+      return (
+        estilos.display !== 'none' &&
+        estilos.visibility !== 'hidden' &&
+        parseFloat(estilos.opacity) > 0 &&
+        rect.height > 0
+      );
+    }
+
+    function calcularDescontoEstoque(wrappers) {
+      if (!estoqueEstaVisivel(wrappers)) return 0;
+
+      const primeiroEstoque = wrappers[0].querySelector('.card-estoque');
+      const rect = primeiroEstoque.getBoundingClientRect();
+      const estilos = getComputedStyle(primeiroEstoque);
+      const marginTop = parseFloat(estilos.marginTop) || 0;
+      const marginBottom = parseFloat(estilos.marginBottom) || 0;
+
+      return rect.height + marginTop + marginBottom;
+    }
+
+    function lerGapBaseCss(estilosContainer) {
+    const varValor = parseFloat(estilosContainer.getPropertyValue('--row-gap-base'));
+    if (!Number.isNaN(varValor) && varValor >= 0) {
+      return varValor;
+    }
+    const rowGapComputado = parseFloat(estilosContainer.rowGap);
+    return !Number.isNaN(rowGapComputado) && rowGapComputado >= 0 ? rowGapComputado : 40;
+  }
+
+    function medirDistanciaHorizontalCards(wrappers) {
+      if (wrappers.length < 2) return null;
+
+      const rect0 = wrappers[0].getBoundingClientRect();
+      const rect1 = wrappers[1].getBoundingClientRect();
+
+      // Garante que estão na mesma linha (mesma altura/topo aproximado)
+      if (Math.abs(rect1.top - rect0.top) > 10) {
+        return null;
+      }
+
+      const distancia = rect1.left - rect0.right;
+      return distancia > 0 ? distancia : null;
+    }
+
+    function aplicarRowGapHorizontalComMax() {
+      const main = document.querySelector('main');
+      const cardsContainer = document.querySelector('.cards-container');
+
+      if (!cardsContainer) {
+        main?.classList.add('layout-ready');
+        return;
+      }
+
+      const estilosContainer = getComputedStyle(cardsContainer);
+      const gapBase = lerGapBaseCss(estilosContainer);
+
+      const wrappers = Array.from(cardsContainer.children).filter(
+        el => getComputedStyle(el).display !== 'none'
+      );
+      const primeiroWrapper = wrappers[0];
+
+      if (!primeiroWrapper || wrappers.length === 0) {
+        cardsContainer.style.rowGap = `${gapBase}px`;
+        main?.classList.add('layout-ready');
+        return;
+      }
+
+      const distHorizontal = medirDistanciaHorizontalCards(wrappers);
+
+      // Se não houver 2º card na mesma linha (ex.: 1 coluna), usa o gapBase do CSS
+      if (distHorizontal === null) {
+        cardsContainer.style.rowGap = `${gapBase}px`;
+        main?.classList.add('layout-ready');
+        return;
+      }
+
+      const itemHeight = primeiroWrapper.getBoundingClientRect().height;
+      const descontoEstoque = calcularDescontoEstoque(wrappers);
+      const rowGapFinal = Math.min(90, Math.max(32, distHorizontal - descontoEstoque));
+      cardsContainer.style.rowGap = `${rowGapFinal}px`;
+
+      main?.classList.add('layout-ready');
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-
-          // ======= SEU CÓDIGO ATUAL =======
-          const header = document.querySelector('header');
-          const footer = document.querySelector('footer');
-          //const opcoes = document.querySelector('.bloco-opcao');
-          const titulo = document.querySelector('#escolha-tema');
-          const mensagem = document.querySelector('.mensagem');
-          const main = document.querySelector('main');
-
-          const cardsContainer = document.querySelector('.cards-container');
-          if (!cardsContainer) return;
-
-          const card = cardsContainer.querySelector('.card');
-          if (!card) return;
-
-          const headerH = header?.offsetHeight || 0;
-          const footerH = footer?.offsetHeight || 0;
-          //const opcoesH = opcoes?.offsetHeight || 0;
-          const tituloH = titulo?.offsetHeight || 0;
-          const mensagemH = mensagem?.offsetHeight || 0;
-
-          //const availableHeight = window.innerHeight - headerH - footerH - opcoesH - mensagemH;
-          const availableHeight = window.innerHeight - headerH - footerH - tituloH - mensagemH;
-
-          const cardHeight = card.offsetHeight;
-          const numRows = Math.ceil(cardsContainer.children.length / 3);
-
-          if (numRows > 1) {
-            const totalCardsHeight = numRows * cardHeight;
-            const freeSpace = availableHeight - totalCardsHeight;
-
-            const minGap = cardHeight * 0.25; // Mínimo de espaço vertical entre os cards de temas
-            const maxGap = cardHeight * 1.1;
-
-            const calculatedGap = freeSpace / (numRows - 1);
-            const finalGap = Math.max(minGap, Math.min(calculatedGap, maxGap));
-
-            cardsContainer.style.rowGap = `${finalGap}px`;
-          }
-
-          // ======= LIBERA O MAIN =======
-          main.classList.add('layout-ready');
-        });
+        requestAnimationFrame(aplicarRowGapHorizontalComMax);
       });
+    });
+
+    window.addEventListener('resize', () => {
+      requestAnimationFrame(aplicarRowGapHorizontalComMax);
     });
   </script>
 
@@ -1150,14 +1207,11 @@
 
       return window.promessaEstoques;
     }
-    document.querySelectorAll('.card-estoque').forEach(el => {
-      el.style.display = 'block';
-    })
+
     if (!MODO_VISITANTE_HTML && idUsuarioHTML) {
+      document.querySelectorAll('.card-estoque').forEach(el => { el.style.display = 'block' });
+      aplicarRowGapHorizontalComMax();
       window.addEventListener("load", carregarEstoques);
-    }
-    else {
-      document.querySelectorAll('.card-estoque').forEach(el => {el.style.opacity = 0;})
     }
   </script>
  
