@@ -49,7 +49,7 @@ CONFIG_MAX_COTAS_RANKING = {
     'Iniciante': {
         'Fácil':    13,
         'Médio':    12,
-        'Difícil':  5,
+        'Difícil':  6,
         'Extremo':  0
     },
     'Aprendiz': {
