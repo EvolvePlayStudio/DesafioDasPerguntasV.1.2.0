@@ -18,3 +18,45 @@
 
 <!-- Microsoft tag -->
 <script>(function(w, d, t, u, o) {w[u] = w[u] || [], o.ts = (new Date).getTime();var n = d.createElement(t);n.src = "https://bat.bing.net/bat.js?ti=" + o.ti + ("uetq" != u ? "&q=" + u : ""),n.async = 1, n.onload = n.onreadystatechange = function() {var s = this.readyState;s && "loaded" !== s && "complete" !== s ||(o.q = w[u], w[u] = new UET(o), w[u].push("pageLoad"),n.onload = n.onreadystatechange = null)};var i = d.getElementsByTagName(t)[0];i.parentNode.insertBefore(n, i);})(window, document, "script", "uetq", {ti: "187275758",enableAutoSpaTracking: true});</script>
+
+<!-- Para baixar versão de app -->
+<link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+<meta name="theme-color" content="#1a73e8">
+
+<!-- Exemplo de botão/banner oculto por padrão -->
+<button id="btn-instalar-pwa" style="display: none; padding: 10px 16px; border-radius: 8px; border: none; background: #1a73e8; color: #fff; font-weight: bold; cursor: pointer;">
+  Instalar App
+</button>
+
+<script>
+  let eventoInstalacao = null;
+  const btnInstalar = document.getElementById('btn-instalar-pwa');
+
+  // O Chrome/Edge dispara isso quando o PWA cumpre os requisitos
+  window.addEventListener('beforeinstallprompt', (e) => {
+    // Impede o mini-banner automático do navegador para usar o seu botão
+    e.preventDefault();
+    eventoInstalacao = e;
+    if (btnInstalar) {
+      btnInstalar.style.display = 'inline-block';
+    }
+  });
+
+  if (btnInstalar) {
+    btnInstalar.addEventListener('click', async () => {
+      if (!eventoInstalacao) return;
+      eventoInstalacao.prompt();
+      const { outcome } = await eventoInstalacao.userChoice;
+      eventoInstalacao = null;
+      btnInstalar.style.display = 'none';
+    });
+  }
+
+  // Esconde o botão se o usuário já instalou
+  window.addEventListener('appinstalled', () => {
+    if (btnInstalar) {
+      btnInstalar.style.display = 'none';
+    }
+    eventoInstalacao = null;
+  });
+</script>
