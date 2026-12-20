@@ -1180,11 +1180,17 @@ async function mostrarPergunta() {
     // Caso esteja no modo revisão ou visitante, pega a primeira disponível com estoque
     if (modo_jogo === "revisao" || MODO_VISITANTE) return disponiveis.find(d => estoque[d] > 0) ?? null;
 
-    // Regra que obriga o nível fácil se a pontuação do usuário for 0
-    if (pontuacoes_jogador[tema_atual] === 0 && estoque["Fácil"] > 0) return "Fácil";
-    
-    // Regras que impedem fácil ou extremo em caso de acertos ou erros consecutivos, respectivamente
+    // Regras que impedem níveis específicos conforme pontuação ou acertos/erros consecutivos
     let candidatasPermitidas = [...disponiveis];
+    const pontuacaoTema = pontuacoes_jogador[tema_atual] ?? 0;
+    // Impede "Difícil" quando a pontuação do tema for 0 (mantendo fallback se não houver alternativa com estoque)
+    if (pontuacaoTema === 0) {
+      const semDificil = candidatasPermitidas.filter(d => d !== "Difícil");
+      if (semDificil.some(d => estoque[d] > 0)) {
+        candidatasPermitidas = semDificil;
+      }
+    }
+
     const acertosConsecutivos = parseInt(sessionStorage.getItem("acertos_consecutivos") || "0");
     const errosConsecutivos = parseInt(sessionStorage.getItem("erros_consecutivos") || "0");
 
