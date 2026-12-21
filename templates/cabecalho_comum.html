@@ -29,33 +29,56 @@
 </button>-->
 
 <!-- Exemplo de botão/banner oculto por padrão -->
-{% if request.endpoint in ['login', 'home'] %}
+{% if request.endpoint == 'home' %}
   <button id="btn-instalar-pwa" data-pwa-install-btn style="display: none; padding: 10px 16px; border-radius: 8px; border: none; background: var(--bg-botao-login); color: #fff; font-weight: bold; cursor: pointer;">
     Instalar App
   </button>
+
+  <script type="module">
+    import { registrarLog } from '/static/utils.js';
+
+    const btn = document.getElementById('btn-instalar-pwa');
+
+    function sincronizarBotao() {
+      if (btn && window.__eventoInstalacaoPWA) {
+        btn.style.display = 'inline-block';
+      }
+    }
+
+    sincronizarBotao();
+    window.addEventListener('pwa:install-ready', sincronizarBotao);
+
+    btn?.addEventListener('click', async () => {
+      const evento = window.__eventoInstalacaoPWA;
+      if (!evento) return;
+
+      btn.disabled = true;
+      try {
+        registrarLog('pwa_install_clique');
+        await evento.prompt();
+        await evento.userChoice;
+      } catch (err) {
+        console.warn('Falha ao acionar prompt do PWA:', err);
+      } finally {
+        window.__eventoInstalacaoPWA = null;
+        btn.disabled = false;
+        btn.style.display = 'none';
+      }
+    });
+  </script>
 {% endif %}
 
 <script>
-  let eventoInstalacao = null;
+  window.__eventoInstalacaoPWA = window.__eventoInstalacaoPWA ?? null;
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
-    eventoInstalacao = e;
-    const btn = document.querySelector('[data-pwa-install-btn]');
-    if (btn) btn.style.display = 'inline-block';
-  });
-
-  document.addEventListener('click', async (e) => {
-    const btn = e.target.closest('[data-pwa-install-btn]');
-    if (!btn || !eventoInstalacao) return;
-    eventoInstalacao.prompt();
-    await eventoInstalacao.userChoice;
-    eventoInstalacao = null;
-    btn.style.display = 'none';
+    window.__eventoInstalacaoPWA = e;
+    window.dispatchEvent(new Event('pwa:install-ready'));
   });
 
   window.addEventListener('appinstalled', () => {
-    eventoInstalacao = null;
+    window.__eventoInstalacaoPWA = null;
     document.querySelectorAll('[data-pwa-install-btn]').forEach((btn) => {
       btn.style.display = 'none';
     });

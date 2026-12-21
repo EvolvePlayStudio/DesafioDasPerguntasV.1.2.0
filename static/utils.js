@@ -538,3 +538,12 @@ export function tratarMensagemErro(e) {
     : typeof e === 'object' ? JSON.stringify(e) : String(e);
   return mensagemErro
 }
+export function isRodandoComoApp() {
+  const standaloneMatch = window.matchMedia('(display-mode: standalone)').matches;
+  const fullscreenMatch = window.matchMedia('(display-mode: fullscreen)').matches;
+  const minimalUiMatch  = window.matchMedia('(display-mode: minimal-ui)').matches;
+  const iosStandalone   = navigator.standalone === true; // Safari / iOS
+  const androidTwaRef   = document.referrer.startsWith('android-app://');
+
+  return standaloneMatch || fullscreenMatch || minimalUiMatch || iosStandalone || androidTwaRef;
+}
