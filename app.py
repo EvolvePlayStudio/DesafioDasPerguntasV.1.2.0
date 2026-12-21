@@ -3099,7 +3099,16 @@ def registrar_modo_teste():
     session["modo_teste"] = bool(data.get("modo_teste", False))
     return jsonify({"ok": True})
 
-def registrar_pagina_visitada(pagina, id_visitante=None, id_usuario=None, modo_visitante=None):
+def registrar_pagina_visitada(pagina, id_visitante=None, id_usuario=None, modo_visitante=None, em_app=None):
+
+    def formatar_dispositivo_com_app(dispositivo, em_app):
+        base = dispositivo or 'Desconhecido'
+        if not em_app:
+            return base
+        if '[PWA]' in base or '[APP]' in base:
+            return base
+        return f"[PWA] {base}"
+
     conn = cur = None
     if not id_usuario: id_usuario = session.get('id_usuario')
     if not id_visitante: id_visitante = session.get('id_visitante')
@@ -3110,8 +3119,14 @@ def registrar_pagina_visitada(pagina, id_visitante=None, id_usuario=None, modo_v
         return
         #pass
     
+    dispositivo_base = session.get('usuario_dispositivo')
+    if em_app is None:
+        em_app = bool(session.get('usuario_em_app'))
+    elif em_app:
+        session['usuario_em_app'] = True
+
     # Se não for passado explicitamente na chamada da função, busca tudo padronizado da session!
-    dispositivo     = session.get('usuario_dispositivo')
+    dispositivo     = formatar_dispositivo_com_app(dispositivo_base, em_app)
     origem          = session.get('usuario_origem', 'Desconhecida')
     midia           = session.get('usuario_midia', 'Desconhecida')
     tipo_campanha   = session.get('usuario_tipo_campanha', 'Desconhecido')

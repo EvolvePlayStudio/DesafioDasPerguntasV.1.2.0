@@ -511,6 +511,17 @@ export const CATALOGO_CONQUISTAS= [
 ];
 export const MEDALHAS_TIER = {bronze: "🥉", prata: "🥈", ouro: "🥇"};
 export const PISO_RANKING = {"Aprendiz": 1000, "Estudante": 2000, "Sábio": 3000, "Lenda": 4000};
+
+function isRodandoComoApp() {
+  return (
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: minimal-ui)').matches ||
+    navigator.standalone === true ||
+    document.referrer.startsWith('android-app://')
+  );
+}
+
 export function registrarLog(textoLog) {
   const agora = Date.now();
   const ultimoEnvio = controleLogs[textoLog] || 0;
@@ -527,10 +538,12 @@ export function registrarLog(textoLog) {
     body: JSON.stringify({
       pagina: textoLog,
       id_visitante: idVisitante,
-      id_usuario: idUsuario
+      id_usuario: idUsuario,
+      em_app: isRodandoComoApp()
     })
   }).catch(error => console.error("Erro ao registrar acesso:", error));
-};
+}
+
 // Funções e variáveis no utilsTemporario2.0
 export function tratarMensagemErro(e) {
   const mensagemErro = e instanceof Error 
