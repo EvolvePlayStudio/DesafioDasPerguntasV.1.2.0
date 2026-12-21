@@ -925,8 +925,8 @@ def api_registrar_acesso():
         pagina = dados.get('pagina', 'Não identificada')
         id_visitante = dados.get('id_visitante')
         id_usuario = dados.get('id_usuario')
-        modo_visitante = dados.get('modo_visitante')
-        registrar_pagina_visitada(pagina, id_visitante, id_usuario, modo_visitante)
+        em_app = dados.get('em_app')  # True, False ou None
+        registrar_pagina_visitada(pagina=pagina, id_visitante=id_visitante, id_usuario=id_usuario, em_app=em_app)
         
         return jsonify({"status": "sucesso"}), 200
         
