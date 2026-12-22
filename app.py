@@ -2326,7 +2326,7 @@ def atualizar_energia_usuario(cur, id_usuario, energia_atual, u_sessao, data_reg
                     and 0 <= (dia_ref - data_registro.date()).days < 7
                 )
                 incremento_dia = 10 if na_primeira_semana else 5
-                ganho_acumulado = min(ganho_acumulado + incremento_dia, 30)
+                ganho_acumulado = min(ganho_acumulado + incremento_dia, 20)
 
             nova_energia += ganho_acumulado
 
