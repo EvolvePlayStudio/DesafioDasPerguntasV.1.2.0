@@ -39,8 +39,7 @@ SITE_EM_MANUTENCAO = False
 ids_visitante_admin = ['e6631e27-9b9c-4f13-a336-a3353b1bd1fe', 'e65a4824-cafe-4449-8ff5-b995b32f9d61', 'd103db0e-cd5d-4743-a67c-2cdf0f282892']
 
 sdk = mercadopago.SDK(ACCESS_TOKEN_MERCADO_PAGO)
-#DIFERENCA_PERGUNTAS_RESTANTES = 200  Para compra de pacotes de energia, se aumentar, bloqueia os pacotes com mais frequência
-DIFERENCA_PERGUNTAS_RESTANTES = 2500
+DIFERENCA_PERGUNTAS_RESTANTES = 180  # Para compra de pacotes de energia, se aumentar, bloqueia os pacotes com mais frequência
 
 # Tamanho padrão do lote/sessão entregue ao usuário
 TAMANHO_SESSAO = 20
@@ -457,7 +456,7 @@ def webhook_mercado_pago():
                     UPDATE historico_compras 
                     SET status = 'APROVADO' 
                     WHERE transacao_id_gateway = %s;
-                """, (payment_id,))
+                """, (str(payment_id),))
 
                 conn.commit()
                 print(f"✅ SUCESSO! Compra {payment_id} aprovada e +{qtd_energia}⚡ creditadas.")
