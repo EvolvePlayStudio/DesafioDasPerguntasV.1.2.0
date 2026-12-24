@@ -40,6 +40,7 @@ ids_visitante_admin = ['e6631e27-9b9c-4f13-a336-a3353b1bd1fe', 'e65a4824-cafe-44
 
 sdk = mercadopago.SDK(ACCESS_TOKEN_MERCADO_PAGO)
 DIFERENCA_PERGUNTAS_RESTANTES = 180  # Para compra de pacotes de energia, se aumentar, bloqueia os pacotes com mais frequência
+USUARIOS_RESTRITOS_PACOTE_BASICO = {291, 439, 6}
 
 # Tamanho padrão do lote/sessão entregue ao usuário
 TAMANHO_SESSAO = 20
@@ -1691,6 +1692,27 @@ def doacoes():
         """)
         linhas = cur.fetchall()
 
+
+
+
+        # Identifica o pacote mais básico (menor energia) sem remover nenhum item de linhas
+        pacote_mais_basico_id = None
+        if linhas:
+            pacote_mais_basico = min(
+                linhas,
+                key=lambda item: (
+                    item.get('energia') if item.get('energia') is not None else float('inf'),
+                    float(item.get('preco') or 0),
+                ),
+            )
+            pacote_mais_basico_id = pacote_mais_basico.get('id')
+
+        usuario_restrito_basico = bool(
+            id_usuario
+            and not modo_visitante
+            and id_usuario in USUARIOS_RESTRITOS_PACOTE_BASICO
+        )
+
         for linha in linhas:
             p = dict(linha)
             preco_original_tabela = float(p['preco'])
@@ -1706,7 +1728,7 @@ def doacoes():
 
             # 1. Calcula quanto custaria essa quantidade de energia no valor avulso (âncora real)
             valor_ancora_total = qtd_energia * PRECO_BASE_POR_ENERGIA
-    
+
             # 2. Calcula a porcentagem de desconto acumulado em relação ao valor avulso
             if valor_ancora_total > 0 and p['preco'] < valor_ancora_total:
                 desconto_percentual = round(((valor_ancora_total - p['preco']) / valor_ancora_total) * 100)
@@ -1715,10 +1737,14 @@ def doacoes():
                 p['desconto_label'] = None
 
             # Bloqueia pacotes para usuários que possuem poucas perguntas no banco
-            if id_usuario and (perguntas_restantes - DIFERENCA_PERGUNTAS_RESTANTES) < qtd_energia:
-                p['bloqueado_por_excesso'] = True
-            else:
-                p['bloqueado_por_excesso'] = False
+            sem_perguntas_suficientes = bool(
+                id_usuario and (perguntas_restantes - DIFERENCA_PERGUNTAS_RESTANTES) < qtd_energia
+            )
+            restrito_a_outro_pacote = bool(
+                usuario_restrito_basico and p.get('id') != pacote_mais_basico_id
+            )
+
+            p['bloqueado_por_excesso'] = sem_perguntas_suficientes or restrito_a_outro_pacote
 
             pacotes.append(p)
 
