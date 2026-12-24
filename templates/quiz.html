@@ -560,7 +560,6 @@
     .hidden {
       display: none;
     }
-
     .missoes-toast-box {
       position: fixed;
       top: 4px;
@@ -621,6 +620,87 @@
       font-size: var(--fs-base);
       line-height: 1;
     }
+
+
+    .quiz-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(2px);
+    }
+    .quiz-modal-backdrop.visivel {
+      display: flex;
+    }
+    .quiz-modal-card {
+      width: 100%;
+      max-width: 30rem;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--cor-fundo-claro, #f7f6ee);
+      color: #1e1e14;
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(0, 0, 0, 0.14);
+    }
+    .quiz-modal-titulo {
+      margin: 0 0 0.75rem;
+      font-family: 'Noto Serif', 'Roboto', serif, sans-serif;
+      font-size: var(--fs-title, 1.2rem);
+      line-height: 1.25;
+    }
+    .quiz-modal-lista {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 1rem;
+      display: grid;
+      gap: 0.65rem;
+    }
+    .quiz-modal-lista li {
+      font-size: var(--fs-aux, 0.9rem);
+      line-height: 1.4;
+      background: rgba(0, 0, 0, 0.04);
+      padding: 0.65rem 0.8rem;
+      border-radius: 10px;
+    }
+    .quiz-modal-estrelas {
+      display: grid;
+      gap: 0.25rem;
+      margin-top: 0.35rem;
+      font-size: var(--fs-aux, 0.85rem);
+    }
+    .quiz-modal-rodape {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin-top: 1rem;
+    }
+    .quiz-modal-btn {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: var(--fs-base, 0.95rem);
+      color: #fff;
+      background: var(--bg-botao-login, #2b6cb0);
+    }
+    .quiz-modal-btn:hover {
+      background: var(--bg-hover-botao-login, #1e4e8c);
+    }
+    .quiz-modal-lembrete {
+      text-align: center;
+      font-size: 0.78rem;
+      opacity: 0.75;
+    }
+
+
     @media (max-width: 933px) {
       .missoes-toast-box {
         width: 60vw;
@@ -862,6 +942,36 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Modal de orientação / novidade do quiz -->
+    <div id="modal-guia-quiz" class="quiz-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-guia-titulo">
+      <div class="quiz-modal-card">
+
+        <h3 id="modal-guia-titulo" class="quiz-modal-titulo">Gostaria de receber as melhores perguntas sempre?</h3>
+
+        <ul id="modal-guia-itens" class="quiz-modal-lista">
+          <li>
+            É importante que <strong>cada pergunta seja avaliada</strong> após respondida, para sabermos quais devem ser editadas, deletadas ou priorizadas. Avalie <strong>apenas a pergunta em si</strong> — não o site, o tema ou o lote respondido. Você recebe <strong>energia gratuita</strong> como recompensa por avaliar certas perguntas e desbloqueia a <strong>conquista de avaliador</strong> no perfil (se for usuário cadastrado).
+          </li>
+          <li>
+            <div class="quiz-modal-estrelas">
+              <span><strong>1 ⭐</strong> Erro ou péssima qualidade (não dê 1 só por ter errado).</span>
+              <span><strong>2 a 4 ⭐</strong> Qualidade razoável ou com pontos a melhorar.</span>
+              <span><strong>5 ⭐</strong> Bem feita, interessante e sem erros (reserve para as melhores).</span>
+            </div>
+            <div style="margin-top: 0.45rem; font-size: var(--fs-aux, 0.85rem);">
+              💬 Se puder, explique em poucas palavras o motivo da nota no campo de comentário.
+            </div>
+          </li>
+        </ul>
+
+        <div class="quiz-modal-rodape">
+          <button id="btn-fechar-modal-guia" type="button" class="quiz-modal-btn">Entendi, começar</button>
+          <span class="quiz-modal-lembrete">Dica: As perguntas que oferecem bônus de energia por avaliação recebem aviso logo abaixo após respondê-las.</span>
+        </div>
+      </div>
+    </div>
 
     <script type="module" src="{{ url_for('static', filename='quiz.js') }}?v=1.2.5"></script>
   </body>

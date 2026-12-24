@@ -1536,6 +1536,103 @@ function selecionarAlternativa(btn) {
   }
 }
 
+const PREFIXO_MODAL_GUIA = 'ddp_modal_guia_quiz_v1';
+
+function obterChaveModalGuia() {
+  if (MODO_VISITANTE) {
+    const idVisitante = (localStorage.getItem('id_visitante') || '').trim();
+    return idVisitante
+      ? `${PREFIXO_MODAL_GUIA}:visitante:${idVisitante}`
+      : `${PREFIXO_MODAL_GUIA}:visitante:anon`;
+  }
+
+  const idUser = Number(localStorage.getItem('id_usuario') ?? '0');
+  return idUser > 0
+    ? `${PREFIXO_MODAL_GUIA}:usuario:${idUser}`
+    : `${PREFIXO_MODAL_GUIA}:usuario:anon`;
+}
+
+function abrirModalGuiaQuiz({ segundosBloqueio = 0, salvarAoFechar = false } = {}) {
+  const backdrop = document.getElementById('modal-guia-quiz');
+  const btnFechar = document.getElementById('btn-fechar-modal-guia');
+  const titulo = document.getElementById('modal-guia-titulo');
+  const blocoDificuldade = document.getElementById('modal-guia-dificuldade');
+
+  if (!backdrop || !btnFechar) {
+    return Promise.resolve();
+  }
+
+  if (titulo) {
+    titulo.textContent = 'Guia para Avaliar Perguntas';
+  }
+  if (blocoDificuldade) {
+    blocoDificuldade.style.display = 'none';
+  }
+
+  backdrop.classList.add('visivel');
+
+  return new Promise((resolve) => {
+    let restante = segundosBloqueio;
+    let timerId = null;
+
+    const atualizarBotao = () => {
+      const bloqueado = restante > 0;
+      btnFechar.disabled = bloqueado;
+      btnFechar.style.opacity = bloqueado ? '0.55' : '1';
+      btnFechar.style.cursor = bloqueado ? 'not-allowed' : 'pointer';
+    };
+
+    atualizarBotao();
+
+    if (restante > 0) {
+      timerId = window.setInterval(() => {
+        restante -= 1;
+        atualizarBotao();
+        if (restante <= 0 && timerId !== null) {
+          window.clearInterval(timerId);
+          timerId = null;
+        }
+      }, 1000);
+    }
+
+    const fechar = () => {
+      if (btnFechar.disabled) return;
+      if (timerId !== null) {
+        window.clearInterval(timerId);
+        timerId = null;
+      }
+      btnFechar.removeEventListener('click', fechar);
+      backdrop.classList.remove('visivel');
+
+      if (salvarAoFechar) {
+        try {
+          localStorage.setItem(obterChaveModalGuia(), '1');
+        } catch (_) {}
+      }
+      resolve();
+    };
+
+    btnFechar.addEventListener('click', fechar);
+  });
+}
+
+function aguardarModalGuiaQuiz({ segundosBloqueio = 3 } = {}) {
+  const chave = obterChaveModalGuia();
+  let jaViu = false;
+
+  try {
+    jaViu = localStorage.getItem(chave) === '1';
+  } catch (_) {
+    jaViu = false;
+  }
+
+  if (jaViu) {
+    return Promise.resolve();
+  }
+
+  return abrirModalGuiaQuiz({ segundosBloqueio, salvarAoFechar: true });
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   
   // Seleciona todos os links de anúncio
@@ -1618,6 +1715,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     }
   });
+
+  await aguardarModalGuiaQuiz();
 
   // Chama as funções que são necessárias na inicialização
   controladorAnimacaoPontuacao.animarApenasBarra(pontuacoes_jogador[tema_atual]);

@@ -1692,9 +1692,6 @@ def doacoes():
         """)
         linhas = cur.fetchall()
 
-
-
-
         # Identifica o pacote mais básico (menor energia) sem remover nenhum item de linhas
         pacote_mais_basico_id = None
         if linhas:
@@ -1718,7 +1715,7 @@ def doacoes():
             preco_original_tabela = float(p['preco'])
 
             # 💡 APLICAÇÃO DO DESCONTO DE PRIMEIRA COMPRA (50%)
-            if not ja_comprou_energia:
+            if not ja_comprou_energia and not modo_visitante:
                 p['preco'] = float(preco_original_tabela * 0.5)
                 p['primeira_compra_ativa'] = True
             else:
